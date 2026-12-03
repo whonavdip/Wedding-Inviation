@@ -80,7 +80,7 @@
     }
   ],
   "eveningHighlights": [
-    {
+     /* {
       "id": "eve-1",
       "time": "8:00 PM Onwards",
       "title": "Royal Welcome & Shehnai Melodies",
@@ -100,15 +100,15 @@
       "title": "Royal Reception Dinner",
       "description": "Savor an authentic festive dinner crafted with traditional Gujarati flavors and celebratory sweets.",
       "icon": "utensils"
-    }
+    }*/
   ],
   "sections": {
     "showCouple": true,
     "showDateReveal": true,
     "showGallery": true,
-    "showEvening": true,
+    "showEvening": false,
     "showVenue": true,
-    "showRsvp": true
+    "showRsvp": false
   },
   "triviaQuestions": [
     {
