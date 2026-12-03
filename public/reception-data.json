@@ -79,29 +79,7 @@
       "frameStyle": "panoramic"
     }
   ],
-  "eveningHighlights": [
-     /* {
-      "id": "eve-1",
-      "time": "8:00 PM Onwards",
-      "title": "Royal Welcome & Shehnai Melodies",
-      "description": "Arrive to warm Gujarati hospitality, refreshing welcome drinks, and live classical instrumental melodies.",
-      "icon": "music"
-    },
-    {
-      "id": "eve-2",
-      "time": "8:30 PM",
-      "title": "Grand Entry & Blessings",
-      "description": "Join in welcoming the newlyweds with floral showers, stage portraits, and heartfelt warm wishes.",
-      "icon": "crown"
-    },
-    {
-      "id": "eve-3",
-      "time": "9:00 PM Onwards",
-      "title": "Royal Reception Dinner",
-      "description": "Savor an authentic festive dinner crafted with traditional Gujarati flavors and celebratory sweets.",
-      "icon": "utensils"
-    }*/
-  ],
+ 
   "sections": {
     "showCouple": true,
     "showDateReveal": true,
