@@ -67,14 +67,14 @@ export const ReceptionPage: React.FC = () => {
   // Damped Slow Smooth Scroll (Lenis) synced with GSAP ScrollTrigger so animations hit cleanly even on fast wheel/trackpad flicks
   useEffect(() => {
     const lenis = new Lenis({
-      lerp: 0.055,
-      wheelMultiplier: 0.62,
-      touchMultiplier: 0.78,
+      lerp: 0.032,
+      wheelMultiplier: 0.35,
+      touchMultiplier: 0.52,
       smoothWheel: true,
       virtualScroll: (ev) => {
-        // Cap aggressive fast wheel/trackpad flicks so the page glides smoothly without skipping animations
-        if (Math.abs(ev.deltaY) > 155) {
-          ev.deltaY = Math.sign(ev.deltaY) * 155;
+        // Strongly damp fast wheel/trackpad flicks so the page glides slowly and smoothly
+        if (Math.abs(ev.deltaY) > 85) {
+          ev.deltaY = Math.sign(ev.deltaY) * 85;
         }
         return true;
       },
@@ -97,7 +97,7 @@ export const ReceptionPage: React.FC = () => {
       const dest = document.querySelector<HTMLElement>(hash);
       if (dest) {
         e.preventDefault();
-        lenis.scrollTo(dest, { duration: 1.8 });
+        lenis.scrollTo(dest, { duration: 2.4 });
       }
     };
     document.addEventListener('click', onAnchorClick);
@@ -558,7 +558,6 @@ export const ReceptionPage: React.FC = () => {
           reception={data.reception}
           coupleTitle={`${data.couple.groomFirstEn} & ${data.couple.brideFirstEn}`}
           monogram={data.couple.monogram}
-          triviaQuestions={data.triviaQuestions}
           countdown={countdown}
           onDownloadIcs={handleDownloadCalendar}
           onCelebrate={triggerBlessings}

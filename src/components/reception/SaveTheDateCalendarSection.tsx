@@ -2,21 +2,19 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Calendar, CalendarPlus, Dices, ExternalLink, Heart, Sparkles } from 'lucide-react';
-import type { ReceptionDetails, TriviaQuestion } from '../../types/invitation';
+import type { ReceptionDetails } from '../../types/invitation';
 import { ArcadeCatcherReveal } from './reveals/ArcadeCatcherReveal';
 import { EnvelopeWaxReveal } from './reveals/EnvelopeWaxReveal';
 import { SafeCrackerReveal } from './reveals/SafeCrackerReveal';
 import { ScratchOffReveal } from './reveals/ScratchOffReveal';
-import { TriviaQuizReveal } from './reveals/TriviaQuizReveal';
 
 gsap.registerPlugin(ScrollTrigger);
 
-export type RevealMode = 'scratch' | 'lock' | 'trivia' | 'arcade' | 'envelope';
+export type RevealMode = 'scratch' | 'lock' | 'arcade' | 'envelope';
 
 const ALL_MODES: Array<{ id: RevealMode; label: string }> = [
   { id: 'scratch', label: 'Gold Scratch-Off' },
   { id: 'lock', label: 'Safe Cracker' },
-  { id: 'trivia', label: 'Couple Trivia' },
   { id: 'arcade', label: 'Arcade Catcher' },
   { id: 'envelope', label: 'Wax Seal Envelope' },
 ];
@@ -38,7 +36,6 @@ interface Props {
   reception: ReceptionDetails;
   coupleTitle: string;
   monogram: string;
-  triviaQuestions?: TriviaQuestion[];
   countdown: { days: number; hours: number; minutes: number; seconds: number };
   onDownloadIcs: () => void;
   onCelebrate?: () => void;
@@ -65,7 +62,6 @@ export const SaveTheDateCalendarSection: React.FC<Props> = ({
   reception,
   coupleTitle,
   monogram,
-  triviaQuestions,
   countdown,
   onDownloadIcs,
   onCelebrate,
@@ -222,13 +218,6 @@ export const SaveTheDateCalendarSection: React.FC<Props> = ({
                   targetDay={calendarMeta.day}
                   targetMonthShort={calendarMeta.monthShort}
                   targetYear={calendarMeta.year}
-                  onUnlock={handleUnlock}
-                />
-              )}
-              {mode === 'trivia' && (
-                <TriviaQuizReveal
-                  coupleTitle={coupleTitle}
-                  customQuestions={triviaQuestions}
                   onUnlock={handleUnlock}
                 />
               )}
