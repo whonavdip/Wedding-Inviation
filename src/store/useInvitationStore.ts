@@ -126,19 +126,16 @@ function loadInitialData(): InvitationData {
       ...parsed,
       couple: { ...DEFAULT_INVITATION_DATA.couple, ...parsed.couple },
       reception: { ...DEFAULT_INVITATION_DATA.reception, ...parsed.reception },
-      preweddingPhotos:
-        Array.isArray(parsed.preweddingPhotos) && parsed.preweddingPhotos.length > 0
-          ? parsed.preweddingPhotos
-          : DEFAULT_INVITATION_DATA.preweddingPhotos,
-      eveningHighlights:
-        Array.isArray(parsed.eveningHighlights) && parsed.eveningHighlights.length > 0
-          ? parsed.eveningHighlights
-          : DEFAULT_INVITATION_DATA.eveningHighlights,
+      preweddingPhotos: Array.isArray(parsed.preweddingPhotos)
+        ? parsed.preweddingPhotos
+        : DEFAULT_INVITATION_DATA.preweddingPhotos,
+      eveningHighlights: Array.isArray(parsed.eveningHighlights)
+        ? parsed.eveningHighlights
+        : DEFAULT_INVITATION_DATA.eveningHighlights,
       sections: { ...DEFAULT_INVITATION_DATA.sections, ...(parsed.sections || {}) },
-      triviaQuestions:
-        Array.isArray(parsed.triviaQuestions) && parsed.triviaQuestions.length > 0
-          ? parsed.triviaQuestions
-          : DEFAULT_INVITATION_DATA.triviaQuestions,
+      triviaQuestions: Array.isArray(parsed.triviaQuestions)
+        ? parsed.triviaQuestions
+        : DEFAULT_INVITATION_DATA.triviaQuestions,
     };
   } catch {
     return DEFAULT_INVITATION_DATA;
@@ -210,21 +207,19 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             updatedAt: remote.updatedAt || new Date().toISOString(),
             couple: { ...prev.couple, ...remote.couple },
             reception: { ...prev.reception, ...remote.reception },
-            preweddingPhotos:
-              Array.isArray(remote.preweddingPhotos) && remote.preweddingPhotos.length > 0
-                ? remote.preweddingPhotos
-                : prev.preweddingPhotos,
-            eveningHighlights:
-              Array.isArray(remote.eveningHighlights) && remote.eveningHighlights.length > 0
-                ? remote.eveningHighlights
-                : prev.eveningHighlights,
+            preweddingPhotos: Array.isArray(remote.preweddingPhotos)
+              ? remote.preweddingPhotos
+              : prev.preweddingPhotos,
+            // Respect omitted or empty eveningHighlights in reception-data.json
+            eveningHighlights: Array.isArray(remote.eveningHighlights)
+              ? remote.eveningHighlights
+              : [],
             sections: remote.sections
-              ? { ...prev.sections, ...remote.sections }
+              ? { ...DEFAULT_INVITATION_DATA.sections, ...remote.sections }
               : prev.sections,
-            triviaQuestions:
-              Array.isArray(remote.triviaQuestions) && remote.triviaQuestions.length > 0
-                ? remote.triviaQuestions
-                : prev.triviaQuestions,
+            triviaQuestions: Array.isArray(remote.triviaQuestions)
+              ? remote.triviaQuestions
+              : prev.triviaQuestions,
           };
           persistAndBroadcast(next);
           return next;
@@ -577,19 +572,18 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           ...prev,
           couple: { ...prev.couple, ...bundle.couple },
           reception: { ...prev.reception, ...bundle.reception },
-          preweddingPhotos:
-            Array.isArray(bundle.preweddingPhotos) && bundle.preweddingPhotos.length > 0
-              ? bundle.preweddingPhotos
-              : prev.preweddingPhotos,
-          eveningHighlights:
-            Array.isArray(bundle.eveningHighlights) && bundle.eveningHighlights.length > 0
-              ? bundle.eveningHighlights
-              : prev.eveningHighlights,
-          sections: bundle.sections ? { ...prev.sections, ...bundle.sections } : prev.sections,
-          triviaQuestions:
-            Array.isArray(bundle.triviaQuestions) && bundle.triviaQuestions.length > 0
-              ? bundle.triviaQuestions
-              : prev.triviaQuestions,
+          preweddingPhotos: Array.isArray(bundle.preweddingPhotos)
+            ? bundle.preweddingPhotos
+            : prev.preweddingPhotos,
+          eveningHighlights: Array.isArray(bundle.eveningHighlights)
+            ? bundle.eveningHighlights
+            : [],
+          sections: bundle.sections
+            ? { ...DEFAULT_INVITATION_DATA.sections, ...bundle.sections }
+            : prev.sections,
+          triviaQuestions: Array.isArray(bundle.triviaQuestions)
+            ? bundle.triviaQuestions
+            : prev.triviaQuestions,
         }),
         bundle.updatedAt || new Date().toISOString(),
       );

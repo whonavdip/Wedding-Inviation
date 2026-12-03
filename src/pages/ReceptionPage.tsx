@@ -245,11 +245,19 @@ export const ReceptionPage: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
+  const hasPhotos = data.preweddingPhotos.length > 0;
+  const showGallerySection = data.sections.showGallery && hasPhotos;
+  const showEveningSection = data.sections.showEvening && data.eveningHighlights.length > 0;
+  const nonEmptyHosts = data.reception.hostsEn.map((h) => h.trim()).filter(Boolean);
+  const nonEmptyContacts = data.reception.rsvpContactsEn.filter(
+    (c) => c.name.trim() || c.phone.trim(),
+  );
+
   const navItems = [
     data.sections.showCouple && { href: '#couple', label: 'The Couple' },
     data.sections.showDateReveal && { href: '#save-the-date', label: 'Save The Date' },
-    data.sections.showGallery && { href: '#gallery', label: 'Pre-Wedding' },
-    data.sections.showEvening && { href: '#evening', label: 'Evening Flow' },
+    showGallerySection && { href: '#gallery', label: 'Pre-Wedding' },
+    showEveningSection && { href: '#evening', label: 'Evening Flow' },
     data.sections.showVenue && { href: '#venue', label: 'Venue' },
     data.sections.showRsvp && { href: '#rsvp', label: 'RSVP' },
   ].filter((x): x is { href: string; label: string } => Boolean(x));
@@ -317,38 +325,53 @@ export const ReceptionPage: React.FC = () => {
       <nav className="sticky top-0 z-40 border-b border-gold-500/30 bg-[#FFFDF8]/88 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 2xl:max-w-[1400px]">
           <a href="#hero" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-gold-500/60 bg-gradient-to-br from-maroon-700 to-maroon-900 font-display text-xs font-bold text-gold-100 shadow-sm">
-              {data.couple.monogram}
-            </span>
-            <span className="font-serif text-base font-bold tracking-wider text-maroon-900 sm:text-lg">
+            {data.couple.monogram.trim() && (
+              <span className="inline-flex h-9 min-w-[3.25rem] shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-gold-500/60 bg-gradient-to-br from-maroon-700 to-maroon-900 px-2.5 font-serif text-[11px] font-bold tracking-wider text-gold-100 shadow-sm">
+                {data.couple.monogram.trim()}
+              </span>
+            )}
+            <span className="whitespace-nowrap font-serif text-base font-bold tracking-wider text-maroon-900 sm:text-lg">
               {data.couple.groomFirstEn} &amp; {data.couple.brideFirstEn}
             </span>
           </a>
 
           {/* Desktop / Laptop / TV Nav Links */}
-          <div className="hidden items-center gap-5 whitespace-nowrap text-xs font-semibold uppercase tracking-widest text-maroon-800/85 lg:flex xl:gap-7">
-            {navItems.map((item) => (
-              <a key={item.href} href={item.href} className="transition hover:text-gold-700">
-                {item.label}
-              </a>
-            ))}
-          </div>
+          {navItems.length > 0 && (
+            <div className="hidden items-center gap-5 whitespace-nowrap text-xs font-semibold uppercase tracking-widest text-maroon-800/85 lg:flex xl:gap-7">
+              {navItems.map((item) => (
+                <a key={item.href} href={item.href} className="transition hover:text-gold-700">
+                  {item.label}
+                </a>
+              ))}
+            </div>
+          )}
 
           <div className="flex items-center gap-2">
-            <a
-              href="#rsvp"
-              className="hidden whitespace-nowrap rounded-full bg-maroon-800 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-gold-100 shadow-sm transition hover:bg-maroon-700 sm:inline-flex"
-            >
-              RSVP Now
-            </a>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              aria-label="Toggle navigation menu"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gold-500/40 bg-white/80 text-maroon-900 lg:hidden"
-            >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
+            {data.sections.showRsvp ? (
+              <a
+                href="#rsvp"
+                className="hidden whitespace-nowrap rounded-full bg-maroon-800 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-gold-100 shadow-sm transition hover:bg-maroon-700 sm:inline-flex"
+              >
+                RSVP Now
+              </a>
+            ) : data.sections.showVenue ? (
+              <a
+                href="#venue"
+                className="hidden whitespace-nowrap rounded-full bg-maroon-800 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-gold-100 shadow-sm transition hover:bg-maroon-700 sm:inline-flex"
+              >
+                Venue &amp; Map
+              </a>
+            ) : null}
+            {navItems.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((v) => !v)}
+                aria-label="Toggle navigation menu"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gold-500/40 bg-white/80 text-maroon-900 lg:hidden"
+              >
+                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
+            )}
           </div>
         </div>
 
@@ -376,8 +399,18 @@ export const ReceptionPage: React.FC = () => {
         id="hero"
         className="perspective-1200 relative z-10 mx-auto flex min-h-[86vh] max-w-7xl items-center px-4 py-10 sm:px-6 lg:py-14 2xl:max-w-[1400px]"
       >
-        <div className="grid w-full grid-cols-1 items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
-          <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
+        <div
+          className={
+            hasPhotos
+              ? 'grid w-full grid-cols-1 items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12'
+              : 'mx-auto flex w-full max-w-3xl flex-col items-center text-center'
+          }
+        >
+          <div
+            className={`flex flex-col items-center text-center ${
+              hasPhotos ? 'lg:items-start lg:text-left' : ''
+            }`}
+          >
             <div className="hero-stagger mb-3">
               <GujaratiMotifSvg kind="floral-toran" color="#B88B23" size={44} />
             </div>
@@ -392,29 +425,49 @@ export const ReceptionPage: React.FC = () => {
               {data.couple.brideFirstEn}
             </h1>
 
-            <p className="hero-stagger mt-4 max-w-xl font-serif text-lg italic text-maroon-800/85 sm:text-2xl">
-              {data.couple.familyTaglineEn}
-            </p>
+            {data.couple.familyTaglineEn.trim() && (
+              <p className="hero-stagger mt-4 max-w-xl font-serif text-lg italic text-maroon-800/85 sm:text-2xl">
+                {data.couple.familyTaglineEn}
+              </p>
+            )}
 
-            <div className="hero-stagger mt-7 inline-flex items-center gap-2 rounded-full border border-gold-500/50 bg-white/85 px-4 py-2 text-xs font-semibold text-maroon-800 shadow-sm backdrop-blur">
-              <Sparkles className="h-3.5 w-3.5 text-gold-600" />
-              <span>When &amp; where? Scroll down to unlock the secret date</span>
-            </div>
+            {data.sections.showDateReveal && (
+              <div className="hero-stagger mt-7 inline-flex items-center gap-2 rounded-full border border-gold-500/50 bg-white/85 px-4 py-2 text-xs font-semibold text-maroon-800 shadow-sm backdrop-blur">
+                <Sparkles className="h-3.5 w-3.5 text-gold-600" />
+                <span>When &amp; where? Scroll down to unlock the secret date</span>
+              </div>
+            )}
 
-            <div className="hero-stagger mt-6 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
-              <a
-                href="#save-the-date"
-                className="flex min-h-[46px] items-center gap-2 rounded-full bg-gradient-to-r from-maroon-800 via-maroon-700 to-maroon-800 px-6 py-3 text-xs font-bold uppercase tracking-widest text-gold-100 shadow-lg shadow-maroon-800/25 transition hover:scale-105"
-              >
-                <span>Scroll to Reveal Date</span>
-                <ArrowDown className="h-3.5 w-3.5 animate-bounce text-gold-300" />
-              </a>
-              <a
-                href="#gallery"
-                className="flex min-h-[46px] items-center gap-2 rounded-full border border-gold-500/65 bg-white/90 px-5 py-3 text-xs font-bold uppercase tracking-widest text-maroon-900 shadow-sm backdrop-blur transition hover:bg-gold-100/70"
-              >
-                Pre-Wedding Photos
-              </a>
+            <div
+              className={`hero-stagger mt-6 flex flex-wrap items-center justify-center gap-3 ${
+                hasPhotos ? 'lg:justify-start' : ''
+              }`}
+            >
+              {data.sections.showDateReveal ? (
+                <a
+                  href="#save-the-date"
+                  className="flex min-h-[46px] items-center gap-2 rounded-full bg-gradient-to-r from-maroon-800 via-maroon-700 to-maroon-800 px-6 py-3 text-xs font-bold uppercase tracking-widest text-gold-100 shadow-lg shadow-maroon-800/25 transition hover:scale-105"
+                >
+                  <span>Scroll to Reveal Date</span>
+                  <ArrowDown className="h-3.5 w-3.5 animate-bounce text-gold-300" />
+                </a>
+              ) : data.sections.showVenue ? (
+                <a
+                  href="#venue"
+                  className="flex min-h-[46px] items-center gap-2 rounded-full bg-gradient-to-r from-maroon-800 via-maroon-700 to-maroon-800 px-6 py-3 text-xs font-bold uppercase tracking-widest text-gold-100 shadow-lg shadow-maroon-800/25 transition hover:scale-105"
+                >
+                  <MapPin className="h-3.5 w-3.5 text-gold-300" />
+                  <span>View Reception Venue</span>
+                </a>
+              ) : null}
+              {showGallerySection && (
+                <a
+                  href="#gallery"
+                  className="flex min-h-[46px] items-center gap-2 rounded-full border border-gold-500/65 bg-white/90 px-5 py-3 text-xs font-bold uppercase tracking-widest text-maroon-900 shadow-sm backdrop-blur transition hover:bg-gold-100/70"
+                >
+                  Pre-Wedding Photos
+                </a>
+              )}
               <button
                 type="button"
                 onClick={triggerBlessings}
@@ -520,9 +573,11 @@ export const ReceptionPage: React.FC = () => {
             <h3 className="mt-1 font-display text-2xl font-bold text-maroon-900 sm:text-3xl">
               {data.couple.groomFullEn}
             </h3>
-            <p className="mt-3 font-serif text-base italic text-maroon-800/80 sm:text-lg">
-              {data.couple.groomParentsEn}
-            </p>
+            {data.couple.groomParentsEn.trim() && (
+              <p className="mt-3 font-serif text-base italic text-maroon-800/80 sm:text-lg">
+                {data.couple.groomParentsEn}
+              </p>
+            )}
           </Tilt3DCard>
 
           <div className="scroll-reveal-3d flex flex-col items-center justify-center py-2">
@@ -544,9 +599,11 @@ export const ReceptionPage: React.FC = () => {
             <h3 className="mt-1 font-display text-2xl font-bold text-maroon-900 sm:text-3xl">
               {data.couple.brideFullEn}
             </h3>
-            <p className="mt-3 font-serif text-base italic text-maroon-800/80 sm:text-lg">
-              {data.couple.brideParentsEn}
-            </p>
+            {data.couple.brideParentsEn.trim() && (
+              <p className="mt-3 font-serif text-base italic text-maroon-800/80 sm:text-lg">
+                {data.couple.brideParentsEn}
+              </p>
+            )}
           </Tilt3DCard>
         </div>
         </section>
@@ -565,7 +622,7 @@ export const ReceptionPage: React.FC = () => {
       )}
 
       {/* SECTION 4: 3D PRE-WEDDING CHRONICLES GALLERY (WITH ZOOM-ON-SCROLL) */}
-      {data.sections.showGallery && (
+      {showGallerySection && (
         <PreweddingGallerySection
           photos={data.preweddingPhotos}
           coupleLabel={`${data.couple.groomFirstEn} & ${data.couple.brideFirstEn}`}
@@ -573,7 +630,7 @@ export const ReceptionPage: React.FC = () => {
       )}
 
       {/* SECTION 5: RECEPTION EVENING FLOW (DYNAMIC, NO OTHER CEREMONIES) */}
-      {data.sections.showEvening && (
+      {showEveningSection && (
         <section
           id="evening"
           className="relative z-10 mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24 2xl:max-w-[1380px]"
@@ -592,7 +649,17 @@ export const ReceptionPage: React.FC = () => {
             )}
           </div>
 
-          <div className="evening-flow-grid grid grid-cols-1 gap-6 md:grid-cols-3 lg:gap-8">
+          <div
+            className={`evening-flow-grid grid gap-6 lg:gap-8 ${
+              data.eveningHighlights.length === 1
+                ? 'mx-auto max-w-md grid-cols-1'
+                : data.eveningHighlights.length === 2
+                  ? 'mx-auto max-w-4xl grid-cols-1 md:grid-cols-2'
+                  : data.eveningHighlights.length === 4
+                    ? 'grid-cols-1 md:grid-cols-2 xl:grid-cols-4'
+                    : 'grid-cols-1 md:grid-cols-3'
+            }`}
+          >
             {data.eveningHighlights.map((item) => {
               const Icon = getEveningIcon(item.icon);
               return (
@@ -629,28 +696,50 @@ export const ReceptionPage: React.FC = () => {
           intensity={6}
           className="scroll-reveal-3d rounded-[2rem] border-2 border-gold-500/50 bg-gradient-to-br from-white/95 via-[#FFF9EE]/95 to-[#FBF0DA]/95 p-7 shadow-[0_28px_75px_rgba(107,17,31,0.14)] backdrop-blur-md sm:p-12"
         >
-          <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-[1.2fr_0.8fr]">
+          <div
+            className={`grid grid-cols-1 items-center gap-8 ${
+              data.reception.blessingsQuoteEn.trim() || nonEmptyHosts.length > 0
+                ? 'md:grid-cols-[1.2fr_0.8fr]'
+                : ''
+            }`}
+          >
             <div className="space-y-4">
               <div className="text-xs font-bold uppercase tracking-[0.3em] text-gold-700">
                 Reception Venue &amp; Hospitality
               </div>
-              <h2 className="font-display text-3xl font-bold text-maroon-900 sm:text-4xl">
-                {data.reception.venueNameEn}
-              </h2>
-              <p className="text-sm leading-relaxed text-maroon-800/85 sm:text-base">
-                {data.reception.venueAddressEn}
-              </p>
+              {data.reception.venueNameEn.trim() && (
+                <h2 className="font-display text-3xl font-bold text-maroon-900 sm:text-4xl">
+                  {data.reception.venueNameEn}
+                </h2>
+              )}
+              {data.reception.venueAddressEn.trim() && (
+                <p className="text-sm leading-relaxed text-maroon-800/85 sm:text-base">
+                  {data.reception.venueAddressEn}
+                </p>
+              )}
 
               <div className="space-y-2.5 pt-2 text-xs text-maroon-900/90 sm:text-sm">
-                {data.reception.dressCodeEn && (
+                {!data.sections.showDateReveal &&
+                  (data.reception.dateDisplayEn.trim() || data.reception.timeDisplayEn.trim()) && (
+                    <div className="flex items-center gap-2.5">
+                      <Clock className="h-4 w-4 shrink-0 text-gold-600" />
+                      <span>
+                        {[data.reception.dateDisplayEn.trim(), data.reception.timeDisplayEn.trim()]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    </div>
+                  )}
+                {data.reception.dressCodeEn.trim() && (
                   <div className="flex items-center gap-2.5">
                     <Sparkles className="h-4 w-4 shrink-0 text-gold-600" />
                     <span>
-                      <strong className="text-maroon-900">Attire:</strong> {data.reception.dressCodeEn}
+                      <strong className="text-maroon-900">Attire:</strong>{' '}
+                      {data.reception.dressCodeEn}
                     </span>
                   </div>
                 )}
-                {data.reception.diningNoteEn && (
+                {data.reception.diningNoteEn.trim() && (
                   <div className="flex items-center gap-2.5">
                     <Utensils className="h-4 w-4 shrink-0 text-gold-600" />
                     <span>{data.reception.diningNoteEn}</span>
@@ -658,27 +747,65 @@ export const ReceptionPage: React.FC = () => {
                 )}
               </div>
 
-              <div className="pt-3">
-                <a
-                  href={data.reception.mapUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-maroon-800 px-6 py-3 text-xs font-bold uppercase tracking-wider text-gold-100 shadow-lg shadow-maroon-800/20 transition hover:bg-maroon-700"
-                >
-                  <MapPin className="h-4 w-4 text-gold-300" /> Open Directions in Maps
-                </a>
-              </div>
+              {data.reception.mapUrl.trim() && (
+                <div className="pt-3">
+                  <a
+                    href={data.reception.mapUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-maroon-800 px-6 py-3 text-xs font-bold uppercase tracking-wider text-gold-100 shadow-lg shadow-maroon-800/20 transition hover:bg-maroon-700"
+                  >
+                    <MapPin className="h-4 w-4 text-gold-300" /> Open Directions in Maps
+                  </a>
+                </div>
+              )}
+
+              {!data.sections.showRsvp && nonEmptyContacts.length > 0 && (
+                <div className="border-t border-gold-500/25 pt-4">
+                  <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.22em] text-maroon-700">
+                    Warm Family Contacts
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {nonEmptyContacts.map((c) => (
+                      <a
+                        key={`${c.name}-${c.phone}`}
+                        href={`tel:${c.phone.replace(/\s+/g, '')}`}
+                        className="flex items-center justify-between gap-2 rounded-2xl border border-gold-500/30 bg-white/90 px-3.5 py-2.5 text-xs shadow-sm transition hover:border-maroon-700/40 hover:bg-gold-50/70"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate font-bold text-maroon-900">{c.name}</div>
+                          {c.relation && (
+                            <div className="truncate text-[10px] text-maroon-700/75">
+                              {c.relation}
+                            </div>
+                          )}
+                        </div>
+                        <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-maroon-800">
+                          <Phone className="h-3 w-3 text-gold-600" />
+                          {c.phone}
+                        </span>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
-            <div className="flex flex-col items-center justify-center rounded-3xl border border-gold-500/35 bg-[#FFFDF8] p-6 text-center shadow-inner">
-              <GujaratiMotifSvg kind="mandap-arch" color="#B88B23" size={76} />
-              <p className="mt-3 font-serif text-base italic text-maroon-900 sm:text-lg">
-                “{data.reception.blessingsQuoteEn}”
-              </p>
-              <p className="mt-2 text-xs font-bold uppercase tracking-widest text-gold-700">
-                — {data.reception.hostsEn.join(', ')}
-              </p>
-            </div>
+            {(data.reception.blessingsQuoteEn.trim() || nonEmptyHosts.length > 0) && (
+              <div className="flex flex-col items-center justify-center rounded-3xl border border-gold-500/35 bg-[#FFFDF8] p-6 text-center shadow-inner">
+                <GujaratiMotifSvg kind="mandap-arch" color="#B88B23" size={76} />
+                {data.reception.blessingsQuoteEn.trim() && (
+                  <p className="mt-3 font-serif text-base italic text-maroon-900 sm:text-lg">
+                    “{data.reception.blessingsQuoteEn}”
+                  </p>
+                )}
+                {nonEmptyHosts.length > 0 && (
+                  <p className="mt-2 text-xs font-bold uppercase tracking-widest text-gold-700">
+                    — {nonEmptyHosts.join(', ')}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         </Tilt3DCard>
         </section>
@@ -832,12 +959,14 @@ export const ReceptionPage: React.FC = () => {
       <footer className="relative z-10 border-t border-gold-500/30 bg-[#FFF8EB]/95 py-8 text-center text-xs text-maroon-800/80">
         <div className="mx-auto flex max-w-4xl flex-col items-center gap-2 px-4">
           <div className="font-display text-base font-bold text-maroon-900">
-            {data.couple.groomFirstEn} &amp; {data.couple.brideFirstEn} •{' '}
-            {data.reception.dateDisplayEn}
+            {data.couple.groomFirstEn} &amp; {data.couple.brideFirstEn}
+            {data.reception.dateDisplayEn.trim() ? ` • ${data.reception.dateDisplayEn}` : ''}
           </div>
-          <p className="font-serif text-sm italic text-maroon-700/80">
-            With Warm Regards from {data.reception.hostsEn.join(', ')}
-          </p>
+          {nonEmptyHosts.length > 0 && (
+            <p className="font-serif text-sm italic text-maroon-700/80">
+              With Warm Regards from {nonEmptyHosts.join(', ')}
+            </p>
+          )}
         </div>
       </footer>
     </div>

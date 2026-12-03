@@ -202,9 +202,9 @@ export const EnvelopeWaxReveal: React.FC<Props> = ({
             type="button"
             onClick={playEnvelopeUnfold}
             aria-label="Break wax seal to reveal date"
-            className="absolute bottom-[68px] left-1/2 z-50 flex h-16 w-16 -translate-x-1/2 animate-pulse items-center justify-center rounded-full border-2 border-gold-300 bg-gradient-to-br from-maroon-600 via-maroon-800 to-maroon-950 font-display text-xs font-bold text-gold-200 shadow-[0_10px_28px_rgba(74,14,23,0.45)] transition hover:scale-110 sm:bottom-[72px]"
+            className="absolute bottom-[64px] left-1/2 z-50 flex h-20 w-20 -translate-x-1/2 animate-pulse items-center justify-center whitespace-nowrap rounded-full border-2 border-gold-300 bg-gradient-to-br from-maroon-600 via-maroon-800 to-maroon-950 px-2 font-serif text-[11px] font-bold tracking-wider text-gold-200 shadow-[0_10px_28px_rgba(74,14,23,0.45)] transition hover:scale-110 sm:bottom-[68px]"
           >
-            <span>{monogram}</span>
+            <span>{monogram.trim()}</span>
           </button>
         )}
       </div>

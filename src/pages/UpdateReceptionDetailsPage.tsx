@@ -302,8 +302,8 @@ export const UpdateReceptionDetailsPage: React.FC = () => {
       <header className="sticky top-0 z-40 border-b border-gold-500/35 bg-[#FFFDF8]/92 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-gold-500/60 bg-maroon-800 font-display text-xs font-bold text-gold-100">
-              {data.couple.monogram}
+            <span className="flex h-9 min-w-[3.25rem] items-center justify-center whitespace-nowrap rounded-full border border-gold-500/60 bg-maroon-800 px-2.5 font-serif text-xs font-bold tracking-wider text-gold-100">
+              {(data.couple.monogram || `${data.couple.groomFirstEn.charAt(0)} ♥ ${data.couple.brideFirstEn.charAt(0)}`).trim()}
             </span>
             <div>
               <h1 className="font-display text-base font-bold text-maroon-900 sm:text-lg">
@@ -834,6 +834,13 @@ export const UpdateReceptionDetailsPage: React.FC = () => {
                 <Plus className="h-3 w-3" /> Add Highlight
               </button>
             </div>
+
+            {data.eveningHighlights.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-gold-500/45 bg-[#FFFDF8] p-4 text-center text-xs text-maroon-700/80">
+                No evening flow cards configured (`eveningHighlights` is empty). The Evening Flow
+                section is automatically hidden on the invitation until at least one card is added.
+              </div>
+            ) : null}
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               {data.eveningHighlights.map((item) => (

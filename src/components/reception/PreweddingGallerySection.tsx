@@ -264,49 +264,64 @@ export const PreweddingGallerySection: React.FC<Props> = ({ photos, coupleLabel 
         </div>
 
         {/* 3D Deck Controls */}
-        <div className="mt-4 flex items-center justify-center gap-4">
-          <button
-            type="button"
-            onClick={() => setActiveIndex((i) => (i - 1 + safePhotos.length) % safePhotos.length)}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-gold-500/60 bg-white/90 text-maroon-900 shadow-sm transition hover:bg-maroon-800 hover:text-gold-100"
-            aria-label="Previous pre-wedding photo"
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
+        {safePhotos.length > 1 && (
+          <div className="mt-4 flex items-center justify-center gap-4">
+            <button
+              type="button"
+              onClick={() => setActiveIndex((i) => (i - 1 + safePhotos.length) % safePhotos.length)}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-gold-500/60 bg-white/90 text-maroon-900 shadow-sm transition hover:bg-maroon-800 hover:text-gold-100"
+              aria-label="Previous pre-wedding photo"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
 
-          <div className="flex items-center gap-2">
-            {safePhotos.map((p, idx) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setActiveIndex(idx)}
-                aria-label={`View ${p.title}`}
-                className={`h-2.5 rounded-full transition-all ${
-                  idx === currentIdx
-                    ? 'w-8 bg-maroon-800'
-                    : 'w-2.5 bg-gold-600/40 hover:bg-maroon-700/60'
-                }`}
-              />
-            ))}
+            <div className="flex items-center gap-2">
+              {safePhotos.map((p, idx) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setActiveIndex(idx)}
+                  aria-label={`View ${p.title}`}
+                  className={`h-2.5 rounded-full transition-all ${
+                    idx === currentIdx
+                      ? 'w-8 bg-maroon-800'
+                      : 'w-2.5 bg-gold-600/40 hover:bg-maroon-700/60'
+                  }`}
+                />
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setActiveIndex((i) => (i + 1) % safePhotos.length)}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-gold-500/60 bg-white/90 text-maroon-900 shadow-sm transition hover:bg-maroon-800 hover:text-gold-100"
+              aria-label="Next pre-wedding photo"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setActiveIndex((i) => (i + 1) % safePhotos.length)}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-gold-500/60 bg-white/90 text-maroon-900 shadow-sm transition hover:bg-maroon-800 hover:text-gold-100"
-            aria-label="Next pre-wedding photo"
-          >
-            <ChevronRight className="h-5 w-5" />
-          </button>
-        </div>
+        )}
       </div>
 
       {/* Scroll-Zoom & Parallax Architectural Frames Grid */}
-      <div className="pw-editorial-grid grid grid-cols-1 items-center gap-8 md:grid-cols-2 lg:gap-10">
+      <div
+        className={`pw-editorial-grid grid items-center gap-8 lg:gap-10 ${
+          safePhotos.length === 1
+            ? 'mx-auto max-w-lg grid-cols-1'
+            : 'grid-cols-1 md:grid-cols-2'
+        }`}
+      >
         {safePhotos.map((photo, idx) => {
           const frame = getFrameStyles(photo.frameStyle);
+          const isOddLast =
+            safePhotos.length >= 2 && safePhotos.length % 2 === 1 && idx === safePhotos.length - 1;
           return (
-            <div key={photo.id} className="pw-editorial-card">
+            <div
+              key={photo.id}
+              className={`pw-editorial-card ${
+                isOddLast ? 'md:col-span-2 md:mx-auto md:w-full md:max-w-lg' : ''
+              }`}
+            >
               <Tilt3DCard
                 intensity={9}
                 className={`group cursor-pointer border-2 border-gold-500/55 bg-white/95 p-3 shadow-[0_22px_60px_rgba(107,17,31,0.14)] backdrop-blur-md ${frame.outer}`}
