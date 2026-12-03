@@ -46,6 +46,10 @@ const COLOR_PRESETS = [
   { label: 'Bright Gold', value: '#F6E3A8' },
   { label: 'Ivory Cream', value: '#FDF8EE' },
   { label: 'Bronze Ink', value: '#92691B' },
+  { label: 'Peacock Emerald', value: '#0B3B36' },
+  { label: 'Midnight Sapphire', value: '#10234D' },
+  { label: 'Rani Pink', value: '#7A133C' },
+  { label: 'Pure White', value: '#FFFFFF' },
 ];
 
 export const BlockEditorPanel: React.FC<Props> = ({
@@ -137,13 +141,16 @@ export const BlockEditorPanel: React.FC<Props> = ({
     }
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    targetField: 'imageDataUrl' | 'customImageUrl' = 'imageDataUrl',
+  ) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        onUpdateBlock({ imageDataUrl: reader.result });
+        onUpdateBlock({ [targetField]: reader.result });
       }
     };
     reader.readAsDataURL(file);
@@ -314,14 +321,19 @@ export const BlockEditorPanel: React.FC<Props> = ({
         {block.type === 'motif' && (
           <div className="space-y-2.5 text-xs">
             <label className="block space-y-1">
-              <span className="text-ivory-200/75">Choose Traditional Motif</span>
+              <span className="text-ivory-200/75">Choose Traditional Vector Motif</span>
               <select
                 value={block.motifKind || 'ganesha'}
-                onChange={(e) => onUpdateBlock({ motifKind: e.target.value as MotifKind })}
+                onChange={(e) =>
+                  onUpdateBlock({ motifKind: e.target.value as MotifKind, customImageUrl: undefined })
+                }
                 className="w-full rounded-lg border border-gold-500/30 bg-maroon-950 px-2.5 py-2 text-xs text-ivory-100"
               >
-                <option value="ganesha">શ્રી ગણેશજી (Shree Ganesha)</option>
-                <option value="kalash-swastik">મંગળ કળશ અને સ્વસ્તિક (Kalash & Swastik)</option>
+                <option value="ganesha">શ્રી ગણેશજી (Classic Ganesha)</option>
+                <option value="ganesha-ornate">મંડળ ગણેશજી (Ornate Mandala Ganesha)</option>
+                <option value="kalash-swastik">મંગળ કળશ અને સ્વસ્તિક (Kalash &amp; Swastik)</option>
+                <option value="om-crest">ॐ પ્રતીક (Sacred Om Crest)</option>
+                <option value="shree-crest">શ્રી પ્રતીક (Shree Emblem)</option>
                 <option value="peacock-divider">સુશોભન રેખા (Ornate Divider)</option>
                 <option value="floral-toran">ફૂલ તોરણ (Floral Toran)</option>
                 <option value="mandap-arch">મંડપ કમાન (Mandap Arch)</option>
@@ -329,12 +341,57 @@ export const BlockEditorPanel: React.FC<Props> = ({
                 <option value="lotus-crest">કમળ પ્રતીક (Lotus Crest)</option>
               </select>
             </label>
+
+            <div className="space-y-1.5 rounded-lg border border-gold-500/25 bg-maroon-950/60 p-2.5">
+              <span className="block text-[11px] font-semibold text-gold-200">
+                Or Replace with Custom Ganesha / Kalash Photo:
+              </span>
+              <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-gold-400/50 bg-maroon-900/60 px-2.5 py-2 text-[11px] font-medium text-gold-200 hover:bg-gold-500/15">
+                <Upload className="h-3.5 w-3.5" />
+                <span>{block.customImageUrl ? 'Change Custom Image' : 'Upload Custom Image'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handleImageUpload(e, 'customImageUrl')}
+                  className="hidden"
+                />
+              </label>
+              {block.customImageUrl && (
+                <div className="space-y-1.5 pt-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] text-ivory-200/75">Crop Shape:</span>
+                    <select
+                      value={block.imageShape || 'none'}
+                      onChange={(e) =>
+                        onUpdateBlock({
+                          imageShape: e.target.value as KankotriBlock['imageShape'],
+                        })
+                      }
+                      className="rounded border border-gold-500/30 bg-maroon-900 px-2 py-1 text-[10px] text-ivory-100"
+                    >
+                      <option value="none">Original</option>
+                      <option value="circle">Circle</option>
+                      <option value="arch">Rajwadi Arch</option>
+                      <option value="rounded">Rounded</option>
+                    </select>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onUpdateBlock({ customImageUrl: undefined })}
+                    className="text-[11px] text-rose-300 underline"
+                  >
+                    Revert to Vector Motif
+                  </button>
+                </div>
+              )}
+            </div>
+
             <label className="block space-y-1">
-              <span className="text-ivory-200/75">Motif Size ({block.motifSize || 72}px)</span>
+              <span className="text-ivory-200/75">Motif / Image Size ({block.motifSize || 72}px)</span>
               <input
                 type="range"
                 min={28}
-                max={180}
+                max={200}
                 value={block.motifSize || 72}
                 onChange={(e) => onUpdateBlock({ motifSize: Number(e.target.value) })}
                 className="w-full accent-gold-400"
@@ -568,6 +625,28 @@ export const BlockEditorPanel: React.FC<Props> = ({
                 value={block.venueDateTime || ''}
                 onChange={(e) => onUpdateBlock({ venueDateTime: e.target.value })}
                 className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2 py-1.5 font-gujaratiSerif text-ivory-100"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-ivory-200/75">Contact Phone (Tap-to-Call in PDF)</span>
+              <input
+                type="text"
+                value={block.venuePhone || ''}
+                onChange={(e) => onUpdateBlock({ venuePhone: e.target.value })}
+                placeholder="e.g., +91 98250 11223"
+                className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2 py-1.5 text-ivory-100"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-ivory-200/75">
+                Google Maps Link (blank = auto directions from current location)
+              </span>
+              <input
+                type="text"
+                value={block.venueMapUrl || ''}
+                onChange={(e) => onUpdateBlock({ venueMapUrl: e.target.value })}
+                placeholder="https://maps.google.com/..."
+                className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2 py-1.5 text-[11px] text-ivory-100"
               />
             </label>
             <label className="block space-y-1">

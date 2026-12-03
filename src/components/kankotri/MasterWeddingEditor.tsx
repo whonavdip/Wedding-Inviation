@@ -283,6 +283,13 @@ export const MasterWeddingEditor: React.FC<{ onSynced?: () => void }> = ({ onSyn
                 placeholder="Venue (EN)"
                 className="w-full rounded border border-gold-500/20 bg-maroon-900/70 px-2 py-1 text-[11px] text-ivory-100"
               />
+              <input
+                type="text"
+                value={ev.mapUrl || ''}
+                onChange={(e) => updateEvent(ev.id, { mapUrl: e.target.value })}
+                placeholder="Google Maps Link (optional — auto directions if blank)"
+                className="w-full rounded border border-gold-500/20 bg-maroon-900/70 px-2 py-1 text-[11px] text-ivory-100"
+              />
               <label className="flex items-center gap-2 pt-0.5 text-[11px] text-gold-200">
                 <input
                   type="checkbox"

@@ -29,12 +29,34 @@ export async function exportKankotriPdf(
   for (let i = 0; i < pageElements.length; i++) {
     onProgress?.(i + 1, pageElements.length);
     const el = pageElements[i];
+    const pageRect = el.getBoundingClientRect();
+
+    // Capture clickable link coordinates (Google Maps directions & tel: phone numbers)
+    const linkAnnotations: Array<{ xMm: number; yMm: number; wMm: number; hMm: number; url: string }> = [];
+    if (pageRect.width > 0 && pageRect.height > 0) {
+      el.querySelectorAll<HTMLElement>('[data-pdf-link]').forEach((linkEl) => {
+        const url = linkEl.getAttribute('data-pdf-link');
+        if (!url) return;
+        const rect = linkEl.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+
+        const xMm = ((rect.left - pageRect.left) / pageRect.width) * pdfWidthMm;
+        const yMm = ((rect.top - pageRect.top) / pageRect.height) * pdfHeightMm;
+        const wMm = (rect.width / pageRect.width) * pdfWidthMm;
+        const hMm = (rect.height / pageRect.height) * pdfHeightMm;
+
+        linkAnnotations.push({ xMm, yMm, wMm, hMm, url });
+      });
+    }
+
     const canvas = await html2canvas(el, {
       scale: 2.5,
       useCORS: true,
       allowTaint: false,
       backgroundColor: null,
       logging: false,
+      scrollX: 0,
+      scrollY: 0,
     });
 
     const imgData = canvas.toDataURL('image/jpeg', 0.96);
@@ -42,6 +64,11 @@ export async function exportKankotriPdf(
       pdf.addPage([pdfWidthMm, pdfHeightMm], 'portrait');
     }
     pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidthMm, pdfHeightMm, undefined, 'FAST');
+
+    // Overlay real clickable PDF link annotations for Map Directions & Click-to-Call
+    for (const ann of linkAnnotations) {
+      pdf.link(ann.xMm, ann.yMm, ann.wMm, ann.hMm, { url: ann.url });
+    }
   }
 
   pdf.save(filename);

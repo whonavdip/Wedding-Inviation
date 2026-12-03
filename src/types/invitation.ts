@@ -1,12 +1,25 @@
 export type PaperFormat = 'a5' | '5x7' | 'a4';
 
-export type PageBackground = 'parchment' | 'maroon' | 'ivory' | 'gold-wash';
+export type PageBackground =
+  | 'parchment'
+  | 'maroon'
+  | 'ivory'
+  | 'gold-wash'
+  | 'emerald'
+  | 'sapphire'
+  | 'rani-pink'
+  | 'saffron'
+  | 'lotus-blush'
+  | 'custom';
 
 export type BorderStyle = 'rajwadi-arch' | 'bandhani-corners' | 'mandala-frame' | 'double-zari' | 'minimal';
 
 export type MotifKind =
   | 'ganesha'
+  | 'ganesha-ornate'
   | 'kalash-swastik'
+  | 'om-crest'
+  | 'shree-crest'
   | 'mandap-arch'
   | 'peacock-divider'
   | 'diya-lamp'
@@ -55,6 +68,8 @@ export interface KankotriBlock {
   subText?: string;
   motifKind?: MotifKind;
   motifSize?: number; // px height
+  customImageUrl?: string; // Custom Ganesha / Kalash / Emblem image uploaded by user
+  imageShape?: 'none' | 'circle' | 'arch' | 'rounded';
   imageDataUrl?: string;
   // Couple block extras
   groomLine?: string;
@@ -78,6 +93,8 @@ export interface KankotriBlock {
   venueName?: string;
   venueAddress?: string;
   venueDateTime?: string;
+  venueMapUrl?: string; // Google Maps directions URL (or auto-built from venueName + venueAddress)
+  venuePhone?: string; // Tap-to-call phone number
   venueNote?: string;
   // Badge block extras
   badgeTop?: string;
@@ -89,6 +106,8 @@ export interface KankotriPage {
   id: string;
   title: string; // e.g. 'મુખપૃષ્ઠ (Cover)'
   background: PageBackground;
+  customBgColor?: string;
+  customAccentColor?: string;
   borderStyle: BorderStyle;
   blocks: KankotriBlock[];
 }
@@ -103,6 +122,7 @@ export interface WeddingEvent {
   timeGu: string;
   venueEn: string;
   venueGu: string;
+  mapUrl?: string;
   dressCodeEn: string;
   descriptionEn: string;
   isReception: boolean;

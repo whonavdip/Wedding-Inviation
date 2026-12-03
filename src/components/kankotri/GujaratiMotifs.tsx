@@ -21,7 +21,7 @@ export const GujaratiMotifSvg: React.FC<MotifProps> = ({
           viewBox="0 0 120 120"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="mx-auto"
+          style={{ display: 'inline-block', width: `${size}px`, height: `${size}px` }}
         >
           {/* Decorative Halo */}
           <circle cx="60" cy="54" r="46" stroke={color} strokeWidth="1.2" strokeDasharray="3 3" opacity="0.7" />
@@ -90,7 +90,7 @@ export const GujaratiMotifSvg: React.FC<MotifProps> = ({
           viewBox="0 0 120 120"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="mx-auto"
+          style={{ display: 'inline-block', width: `${size}px`, height: `${size}px` }}
         >
           {/* Coconut & Mango leaves */}
           <path d="M44 36 C34 28, 28 32, 32 42" stroke={color} strokeWidth="2" strokeLinecap="round" />
@@ -123,12 +123,11 @@ export const GujaratiMotifSvg: React.FC<MotifProps> = ({
     case 'peacock-divider':
       return (
         <svg
-          width={size * 4.5}
-          height={size}
           viewBox="0 0 360 64"
+          preserveAspectRatio="xMidYMid meet"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="mx-auto max-w-full"
+          style={{ display: 'inline-block', width: '100%', maxWidth: `${size * 4.5}px`, height: `${size}px` }}
         >
           <path d="M18 32 H136" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
           <path d="M224 32 H342" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
@@ -153,7 +152,7 @@ export const GujaratiMotifSvg: React.FC<MotifProps> = ({
           viewBox="0 0 100 100"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="mx-auto"
+          style={{ display: 'inline-block', width: `${size}px`, height: `${size}px` }}
         >
           {/* Flame */}
           <path
@@ -181,12 +180,11 @@ export const GujaratiMotifSvg: React.FC<MotifProps> = ({
     case 'floral-toran':
       return (
         <svg
-          width={size * 5}
-          height={size}
           viewBox="0 0 400 72"
+          preserveAspectRatio="xMidYMid meet"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="mx-auto max-w-full"
+          style={{ display: 'inline-block', width: '100%', maxWidth: `${size * 5}px`, height: `${size}px` }}
         >
           <path d="M12 14 H388" stroke={color} strokeWidth="2" strokeLinecap="round" />
           {[40, 104, 168, 232, 296, 360].map((cx) => (
@@ -209,12 +207,11 @@ export const GujaratiMotifSvg: React.FC<MotifProps> = ({
     case 'mandap-arch':
       return (
         <svg
-          width={size * 2.2}
-          height={size}
           viewBox="0 0 220 100"
+          preserveAspectRatio="xMidYMid meet"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="mx-auto max-w-full"
+          style={{ display: 'inline-block', width: '100%', maxWidth: `${size * 2.2}px`, height: `${size}px` }}
         >
           <path
             d="M20 92 V46 C20 26, 65 24, 110 8 C155 24, 200 26, 200 46 V92"
@@ -233,16 +230,113 @@ export const GujaratiMotifSvg: React.FC<MotifProps> = ({
         </svg>
       );
 
+    case 'ganesha-ornate':
+      return (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 120 120"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          style={{ display: 'inline-block', width: `${size}px`, height: `${size}px` }}
+        >
+          {/* Mandala Star Backdrop */}
+          <circle cx="60" cy="60" r="50" stroke={color} strokeWidth="1.5" opacity="0.55" />
+          <path
+            d="M60 12 L72 42 L104 42 L78 62 L88 94 L60 75 L32 94 L42 62 L16 42 L48 42 Z"
+            stroke={color}
+            strokeWidth="1.2"
+            fill={color}
+            fillOpacity="0.08"
+          />
+          {/* Stylized Calligraphic Ganesha */}
+          <path d="M52 28 C58 18, 66 18, 70 28" stroke={color} strokeWidth="2.4" strokeLinecap="round" />
+          <circle cx="60" cy="18" r="2.5" fill={color} />
+          <path
+            d="M42 40 C30 40, 28 56, 38 60 M78 40 C90 40, 92 56, 82 60"
+            stroke={color}
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          <path
+            d="M46 36 C48 30, 72 30, 74 36 C78 52, 70 60, 62 64 C56 67, 56 76, 62 82 C66 86, 56 92, 48 86"
+            stroke={color}
+            strokeWidth="2.8"
+            strokeLinecap="round"
+          />
+          <circle cx="53" cy="46" r="1.8" fill={color} />
+          <circle cx="67" cy="46" r="1.8" fill={color} />
+          <path d="M36 96 H84" stroke={color} strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+
+    case 'om-crest':
+      return (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 120 120"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          style={{ display: 'inline-block', width: `${size}px`, height: `${size}px` }}
+        >
+          <circle cx="60" cy="60" r="46" stroke={color} strokeWidth="2" fill={color} fillOpacity="0.08" />
+          <circle cx="60" cy="60" r="40" stroke={color} strokeWidth="1" strokeDasharray="4 3" />
+          <text
+            x="60"
+            y="72"
+            textAnchor="middle"
+            fill={color}
+            fontSize="44"
+            fontWeight="700"
+            fontFamily="Noto Serif Gujarati, serif"
+          >
+            ॐ
+          </text>
+        </svg>
+      );
+
+    case 'shree-crest':
+      return (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 120 120"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          style={{ display: 'inline-block', width: `${size}px`, height: `${size}px` }}
+        >
+          <path
+            d="M60 12 L98 34 V86 L60 108 L22 86 V34 Z"
+            stroke={color}
+            strokeWidth="2.2"
+            fill={color}
+            fillOpacity="0.1"
+          />
+          <text
+            x="60"
+            y="72"
+            textAnchor="middle"
+            fill={color}
+            fontSize="38"
+            fontWeight="700"
+            fontFamily="Noto Serif Gujarati, serif"
+          >
+            શ્રી
+          </text>
+        </svg>
+      );
+
     case 'lotus-crest':
     default:
       return (
         <svg
-          width={size * 1.4}
+          width={Math.round(size * 1.4)}
           height={size}
           viewBox="0 0 140 90"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="mx-auto"
+          style={{ display: 'inline-block', width: `${Math.round(size * 1.4)}px`, height: `${size}px` }}
         >
           <path
             d="M70 12 C60 28, 60 48, 70 60 C80 48, 80 28, 70 12 Z"
@@ -285,11 +379,120 @@ export const GujaratiMotifSvg: React.FC<MotifProps> = ({
   }
 };
 
-export function getPageBackgroundClasses(bg: PageBackground): {
+export interface PageColorTheme {
+  id: Exclude<PageBackground, 'custom'>;
+  label: string;
+  swatchHex: string;
+  accentHex: string;
+  defaultTextHex: string;
+  isDark: boolean;
+}
+
+export const PAGE_COLOR_THEMES: PageColorTheme[] = [
+  {
+    id: 'maroon',
+    label: 'Royal Maroon',
+    swatchHex: '#4a0e17',
+    accentHex: '#D4AF37',
+    defaultTextHex: '#F6E3A8',
+    isDark: true,
+  },
+  {
+    id: 'parchment',
+    label: 'Cream Parchment',
+    swatchHex: '#fbf1dc',
+    accentHex: '#92691B',
+    defaultTextHex: '#3B0B14',
+    isDark: false,
+  },
+  {
+    id: 'ivory',
+    label: 'Ivory Silk',
+    swatchHex: '#fffdf9',
+    accentHex: '#B88B23',
+    defaultTextHex: '#3B0B14',
+    isDark: false,
+  },
+  {
+    id: 'gold-wash',
+    label: 'Antique Gold',
+    swatchHex: '#f5dc9f',
+    accentHex: '#7A1626',
+    defaultTextHex: '#4A0E17',
+    isDark: false,
+  },
+  {
+    id: 'emerald',
+    label: 'Peacock Emerald',
+    swatchHex: '#0b3b36',
+    accentHex: '#E8B948',
+    defaultTextHex: '#FDF8EE',
+    isDark: true,
+  },
+  {
+    id: 'sapphire',
+    label: 'Midnight Royal Blue',
+    swatchHex: '#10234d',
+    accentHex: '#F0CF72',
+    defaultTextHex: '#FFF9EC',
+    isDark: true,
+  },
+  {
+    id: 'rani-pink',
+    label: 'Rani Bandhani Pink',
+    swatchHex: '#7a133c',
+    accentHex: '#F6E3A8',
+    defaultTextHex: '#FFF6EC',
+    isDark: true,
+  },
+  {
+    id: 'saffron',
+    label: 'Saffron Marigold',
+    swatchHex: '#ffe7b3',
+    accentHex: '#7A1626',
+    defaultTextHex: '#4A0E17',
+    isDark: false,
+  },
+  {
+    id: 'lotus-blush',
+    label: 'Lotus Blush Rose',
+    swatchHex: '#fce3e8',
+    accentHex: '#8A1C39',
+    defaultTextHex: '#4A0E17',
+    isDark: false,
+  },
+];
+
+export function isHexDark(hex: string): boolean {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return false;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum < 0.52;
+}
+
+export function getPageBackgroundClasses(
+  bg: PageBackground,
+  customBgColor?: string,
+  customAccentColor?: string,
+): {
   bgStyle: React.CSSProperties;
   accentHex: string;
   isDark: boolean;
 } {
+  if (bg === 'custom' && customBgColor) {
+    const dark = isHexDark(customBgColor);
+    return {
+      bgStyle: {
+        background: `radial-gradient(circle at 50% 25%, ${customBgColor} 0%, ${customBgColor}ee 100%)`,
+      },
+      accentHex: customAccentColor || (dark ? '#E8B948' : '#8A1C39'),
+      isDark: dark,
+    };
+  }
+
   switch (bg) {
     case 'maroon':
       return {
@@ -297,15 +500,60 @@ export function getPageBackgroundClasses(bg: PageBackground): {
           background:
             'radial-gradient(circle at 50% 25%, #6b111f 0%, #4a0e17 55%, #2b060c 100%)',
         },
-        accentHex: '#D4AF37',
+        accentHex: customAccentColor || '#D4AF37',
         isDark: true,
+      };
+    case 'emerald':
+      return {
+        bgStyle: {
+          background:
+            'radial-gradient(circle at 50% 25%, #12524b 0%, #0b3b36 58%, #041f1c 100%)',
+        },
+        accentHex: customAccentColor || '#E8B948',
+        isDark: true,
+      };
+    case 'sapphire':
+      return {
+        bgStyle: {
+          background:
+            'radial-gradient(circle at 50% 25%, #173470 0%, #0e1f47 58%, #071029 100%)',
+        },
+        accentHex: customAccentColor || '#F0CF72',
+        isDark: true,
+      };
+    case 'rani-pink':
+      return {
+        bgStyle: {
+          background:
+            'radial-gradient(circle at 50% 25%, #991a4d 0%, #7a133c 55%, #42081f 100%)',
+        },
+        accentHex: customAccentColor || '#F6E3A8',
+        isDark: true,
+      };
+    case 'saffron':
+      return {
+        bgStyle: {
+          background:
+            'radial-gradient(circle at 50% 25%, #fff7e0 0%, #ffe6ad 62%, #fad07d 100%)',
+        },
+        accentHex: customAccentColor || '#7A1626',
+        isDark: false,
+      };
+    case 'lotus-blush':
+      return {
+        bgStyle: {
+          background:
+            'radial-gradient(circle at 50% 25%, #fff9fa 0%, #fce3e8 62%, #f7cbd4 100%)',
+        },
+        accentHex: customAccentColor || '#8A1C39',
+        isDark: false,
       };
     case 'ivory':
       return {
         bgStyle: {
           background: 'linear-gradient(180deg, #fffdf9 0%, #fdf6e7 100%)',
         },
-        accentHex: '#B88B23',
+        accentHex: customAccentColor || '#B88B23',
         isDark: false,
       };
     case 'gold-wash':
@@ -314,7 +562,7 @@ export function getPageBackgroundClasses(bg: PageBackground): {
           background:
             'radial-gradient(circle at 50% 20%, #fffaf0 0%, #f7e6bf 58%, #ebd094 100%)',
         },
-        accentHex: '#7A1626',
+        accentHex: customAccentColor || '#7A1626',
         isDark: false,
       };
     case 'parchment':
@@ -324,7 +572,7 @@ export function getPageBackgroundClasses(bg: PageBackground): {
           background:
             'radial-gradient(circle at 50% 35%, #fffcf4 0%, #fbf1dc 70%, #f3e2be 100%)',
         },
-        accentHex: '#92691B',
+        accentHex: customAccentColor || '#92691B',
         isDark: false,
       };
   }

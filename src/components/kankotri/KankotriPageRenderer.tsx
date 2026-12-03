@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import type { KankotriBlock, KankotriPage, PaperFormat, WeddingEvent } from '../../types/invitation';
+import { buildGoogleMapsDirectionsUrl, splitTextWithPhones } from '../../utils/linkHelpers';
 import { getPageBackgroundClasses, GujaratiMotifSvg, PageBorderOverlay } from './GujaratiMotifs';
 
 export const PAPER_DIMENSIONS: Record<
@@ -40,7 +41,37 @@ export const KankotriPageRenderer: React.FC<Props> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const { widthPx, heightPx } = PAPER_DIMENSIONS[paperFormat];
-  const { bgStyle, accentHex, isDark } = getPageBackgroundClasses(page.background);
+  const { bgStyle, accentHex, isDark } = getPageBackgroundClasses(
+    page.background,
+    page.customBgColor,
+    page.customAccentColor,
+  );
+
+  const renderTextWithClickablePhones = (line: string) => {
+    const parts = splitTextWithPhones(line);
+    return parts.map((part, idx) =>
+      part.type === 'phone' && part.telHref ? (
+        <a
+          key={idx}
+          href={part.telHref}
+          data-pdf-link={part.telHref}
+          onClick={(e) => {
+            if (interactive) e.preventDefault();
+          }}
+          style={{
+            color: isDark ? '#F6E3A8' : '#7A1626',
+            textDecoration: 'underline',
+            textUnderlineOffset: '2px',
+            fontWeight: 600,
+          }}
+        >
+          📞 {part.value}
+        </a>
+      ) : (
+        <React.Fragment key={idx}>{part.value}</React.Fragment>
+      ),
+    );
+  };
 
   const [snapGuideX, setSnapGuideX] = useState<number | null>(null);
   const [snapGuideY, setSnapGuideY] = useState<number | null>(null);
@@ -158,9 +189,36 @@ export const KankotriPageRenderer: React.FC<Props> = ({
           </div>
         );
 
-      case 'motif':
+      case 'motif': {
+        if (block.customImageUrl) {
+          const shapeClass =
+            block.imageShape === 'circle'
+              ? 'rounded-full'
+              : block.imageShape === 'arch'
+                ? 'rounded-t-full rounded-b-lg'
+                : block.imageShape === 'rounded'
+                  ? 'rounded-xl'
+                  : '';
+          return (
+            <div className="flex items-center justify-center">
+              <img
+                src={block.customImageUrl}
+                alt={block.label}
+                style={{
+                  height: `${block.motifSize || 88}px`,
+                  width: block.imageShape === 'circle' ? `${block.motifSize || 88}px` : 'auto',
+                  border:
+                    block.imageShape && block.imageShape !== 'none'
+                      ? `1.5px solid ${accentHex}`
+                      : 'none',
+                }}
+                className={`max-w-full object-contain ${shapeClass}`}
+              />
+            </div>
+          );
+        }
         return (
-          <div className="flex items-center justify-center">
+          <div style={{ width: '100%', textAlign: 'center', lineHeight: 0 }}>
             <GujaratiMotifSvg
               kind={block.motifKind || 'ganesha'}
               color={s.color || accentHex}
@@ -168,6 +226,7 @@ export const KankotriPageRenderer: React.FC<Props> = ({
             />
           </div>
         );
+      }
 
       case 'couple':
         return (
@@ -216,7 +275,7 @@ export const KankotriPageRenderer: React.FC<Props> = ({
       case 'text':
         return (
           <div style={commonTextStyle} className="whitespace-pre-line">
-            {block.text && <div>{block.text}</div>}
+            {block.text && <div>{renderTextWithClickablePhones(block.text)}</div>}
             {block.subText && (
               <div
                 style={{
@@ -226,7 +285,7 @@ export const KankotriPageRenderer: React.FC<Props> = ({
                   opacity: 0.92,
                 }}
               >
-                {block.subText}
+                {renderTextWithClickablePhones(block.subText)}
               </div>
             )}
           </div>
@@ -277,8 +336,23 @@ export const KankotriPageRenderer: React.FC<Props> = ({
                   <div style={{ fontSize: `${Math.max(10, Math.round(s.fontSize * 0.85))}px`, opacity: 0.92 }}>
                     {ev.dateGu} • {ev.timeGu}
                   </div>
-                  <div style={{ fontSize: `${Math.max(10, Math.round(s.fontSize * 0.82))}px`, opacity: 0.82 }}>
-                    સ્થળ: {ev.venueGu}
+                  <div style={{ fontSize: `${Math.max(10, Math.round(s.fontSize * 0.82))}px`, opacity: 0.88 }}>
+                    <a
+                      href={buildGoogleMapsDirectionsUrl(ev.venueEn || ev.venueGu, ev.mapUrl)}
+                      target="_blank"
+                      rel="noreferrer"
+                      data-pdf-link={buildGoogleMapsDirectionsUrl(ev.venueEn || ev.venueGu, ev.mapUrl)}
+                      onClick={(e) => {
+                        if (interactive) e.preventDefault();
+                      }}
+                      style={{
+                        color: 'inherit',
+                        textDecoration: 'underline',
+                        textUnderlineOffset: '2px',
+                      }}
+                    >
+                      📍 સ્થળ: {ev.venueGu}
+                    </a>
                   </div>
                 </div>
               ))}
@@ -323,7 +397,7 @@ export const KankotriPageRenderer: React.FC<Props> = ({
                         opacity: 0.93,
                       }}
                     >
-                      {line}
+                      {renderTextWithClickablePhones(line)}
                     </div>
                   ))}
                 </div>
@@ -332,7 +406,11 @@ export const KankotriPageRenderer: React.FC<Props> = ({
           </div>
         );
 
-      case 'venue':
+      case 'venue': {
+        const directionsUrl = buildGoogleMapsDirectionsUrl(
+          `${block.venueName || ''} ${block.venueAddress || ''}`.trim(),
+          block.venueMapUrl,
+        );
         return (
           <div style={commonTextStyle}>
             {block.venueHeading && (
@@ -369,13 +447,45 @@ export const KankotriPageRenderer: React.FC<Props> = ({
                 {block.venueDateTime}
               </div>
             )}
+            {block.venuePhone && (
+              <div style={{ fontSize: `${Math.max(10, Math.round(s.fontSize * 0.86))}px`, marginTop: 4 }}>
+                {renderTextWithClickablePhones(block.venuePhone)}
+              </div>
+            )}
             {block.venueNote && (
               <div style={{ fontSize: `${Math.max(10, Math.round(s.fontSize * 0.84))}px`, marginTop: 4, opacity: 0.85 }}>
-                {block.venueNote}
+                {renderTextWithClickablePhones(block.venueNote)}
+              </div>
+            )}
+            {directionsUrl && (
+              <div style={{ marginTop: 7 }}>
+                <a
+                  href={directionsUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-pdf-link={directionsUrl}
+                  onClick={(e) => {
+                    if (interactive) e.preventDefault();
+                  }}
+                  style={{
+                    display: 'inline-block',
+                    fontSize: `${Math.max(10, Math.round(s.fontSize * 0.82))}px`,
+                    fontWeight: 700,
+                    color: isDark ? '#F6E3A8' : '#7A1626',
+                    border: `1px solid ${isDark ? '#D4AF37' : '#92691B'}`,
+                    backgroundColor: isDark ? 'rgba(212,175,55,0.14)' : 'rgba(138,28,57,0.08)',
+                    borderRadius: '999px',
+                    padding: '3px 10px',
+                    textDecoration: 'none',
+                  }}
+                >
+                  📍 નકશામાં દિશા જુઓ (Google Maps Directions)
+                </a>
               </div>
             )}
           </div>
         );
+      }
 
       case 'badge':
         return (

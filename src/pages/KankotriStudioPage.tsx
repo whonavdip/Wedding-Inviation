@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowDown,
@@ -14,6 +14,7 @@ import {
   Image as ImageIcon,
   Layers,
   MapPin,
+  Palette,
   Printer,
   RotateCcw,
   Sparkles,
@@ -36,6 +37,10 @@ import type {
 } from '../types/invitation';
 import { exportKankotriPdf } from '../utils/pdfExport';
 import { BlockEditorPanel } from '../components/kankotri/BlockEditorPanel';
+import {
+  getPageBackgroundClasses,
+  PAGE_COLOR_THEMES,
+} from '../components/kankotri/GujaratiMotifs';
 import { KankotriPageRenderer, PAPER_DIMENSIONS } from '../components/kankotri/KankotriPageRenderer';
 import { MasterWeddingEditor } from '../components/kankotri/MasterWeddingEditor';
 
@@ -70,6 +75,66 @@ export const KankotriStudioPage: React.FC = () => {
 
   const activePage = data.pages.find((p) => p.id === activePageId) || data.pages[0];
   const selectedBlock = activePage?.blocks.find((b) => b.id === selectedBlockId) || null;
+
+  useEffect(() => {
+    document.title = 'Gujarati Kankotri PDF Studio';
+  }, []);
+
+  const applyThemeToPage = (
+    page: KankotriPage,
+    nextBg: PageBackground,
+    customBg?: string,
+    customAccent?: string,
+  ) => {
+    const prevMeta = getPageBackgroundClasses(
+      page.background,
+      page.customBgColor,
+      page.customAccentColor,
+    );
+    const nextMeta = getPageBackgroundClasses(
+      nextBg,
+      customBg ?? page.customBgColor,
+      customAccent ?? page.customAccentColor,
+    );
+
+    const patch: Partial<KankotriPage> = {
+      background: nextBg,
+      ...(customBg !== undefined ? { customBgColor: customBg } : {}),
+      ...(customAccent !== undefined ? { customAccentColor: customAccent } : {}),
+    };
+
+    // Smartly adapt dark/light text polarity if switching between dark and light backgrounds
+    if (prevMeta.isDark !== nextMeta.isDark) {
+      patch.blocks = page.blocks.map((blk) => ({
+        ...blk,
+        style: {
+          ...blk.style,
+          color: nextMeta.isDark ? '#F6E3A8' : '#3B0B14',
+          backgroundColor:
+            blk.style.backgroundColor !== 'transparent'
+              ? nextMeta.isDark
+                ? 'rgba(0, 0, 0, 0.28)'
+                : 'rgba(255, 252, 244, 0.86)'
+              : 'transparent',
+        },
+      }));
+    }
+
+    updatePage(page.id, patch);
+  };
+
+  const applyActiveThemeToAllPages = () => {
+    if (!activePage) return;
+    data.pages.forEach((p) => {
+      applyThemeToPage(
+        p,
+        activePage.background,
+        activePage.customBgColor,
+        activePage.customAccentColor,
+      );
+    });
+    notify('Applied color theme to all Kankotri pages!');
+  };
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -174,7 +239,11 @@ export const KankotriStudioPage: React.FC = () => {
 
   const handleAddBlock = (type: BlockType) => {
     if (!activePage) return;
-    const isDarkPage = activePage.background === 'maroon';
+    const isDarkPage = getPageBackgroundClasses(
+      activePage.background,
+      activePage.customBgColor,
+      activePage.customAccentColor,
+    ).isDark;
     const textColor = isDarkPage ? '#F6E3A8' : '#3B0B14';
     const maxZ = Math.max(...activePage.blocks.map((b) => b.zIndex), 1) + 1;
     const id = `blk-${Date.now()}`;
@@ -619,49 +688,125 @@ export const KankotriStudioPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Active Page Theme & Border */}
+          {/* Active Page Theme, Colors & Border */}
           {activePage && (
-            <div className="space-y-2 rounded-xl border border-gold-500/20 bg-maroon-900/35 p-3 text-xs">
-              <div className="font-semibold text-gold-300">Page Theme & Border</div>
+            <div className="space-y-2.5 rounded-xl border border-gold-500/20 bg-maroon-900/35 p-3 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 font-semibold text-gold-300">
+                  <Palette className="h-3.5 w-3.5" /> Page Colors &amp; Border
+                </span>
+                <button
+                  type="button"
+                  onClick={applyActiveThemeToAllPages}
+                  className="rounded bg-gold-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-gold-200 hover:bg-gold-500/35"
+                >
+                  Apply All
+                </button>
+              </div>
               <input
                 type="text"
                 value={activePage.title}
                 onChange={(e) => updatePage(activePage.id, { title: e.target.value })}
                 className="w-full rounded border border-gold-500/25 bg-maroon-950 px-2 py-1 font-gujaratiSerif text-xs text-ivory-100"
               />
-              <div className="grid grid-cols-2 gap-2">
-                <label className="space-y-1">
-                  <span className="text-[10px] text-ivory-200/70">Paper Tone</span>
-                  <select
-                    value={activePage.background}
-                    onChange={(e) =>
-                      updatePage(activePage.id, { background: e.target.value as PageBackground })
+
+              {/* 9 Selective Color Theme Swatches */}
+              <div className="space-y-1">
+                <span className="text-[10px] text-ivory-200/70">Select Color Theme (9 Presets):</span>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {PAGE_COLOR_THEMES.map((theme) => {
+                    const selected = activePage.background === theme.id;
+                    return (
+                      <button
+                        key={theme.id}
+                        type="button"
+                        title={theme.label}
+                        onClick={() => applyThemeToPage(activePage, theme.id)}
+                        style={{
+                          backgroundColor: theme.swatchHex,
+                          borderColor: selected ? '#FBBF24' : theme.accentHex,
+                        }}
+                        className={`h-7 rounded-md border-2 transition hover:scale-105 ${
+                          selected ? 'ring-2 ring-amber-400 ring-offset-1 ring-offset-maroon-950' : ''
+                        }`}
+                      />
+                    );
+                  })}
+                  <button
+                    type="button"
+                    title="Custom User Color"
+                    onClick={() =>
+                      applyThemeToPage(
+                        activePage,
+                        'custom',
+                        activePage.customBgColor || '#4A0E17',
+                        activePage.customAccentColor || '#D4AF37',
+                      )
                     }
-                    className="w-full rounded border border-gold-500/25 bg-maroon-950 px-1.5 py-1 text-[11px] text-ivory-100"
+                    className={`flex h-7 items-center justify-center rounded-md border-2 border-dashed border-gold-400 bg-maroon-950 text-[9px] font-bold text-gold-200 ${
+                      activePage.background === 'custom' ? 'ring-2 ring-amber-400' : ''
+                    }`}
                   >
-                    <option value="maroon">Royal Maroon</option>
-                    <option value="parchment">Cream Parchment</option>
-                    <option value="ivory">Ivory Silk</option>
-                    <option value="gold-wash">Antique Gold</option>
-                  </select>
+                    Custom
+                  </button>
+                </div>
+              </div>
+
+              {/* User Choice Custom Color Pickers */}
+              <div className="grid grid-cols-2 gap-2 rounded-lg border border-gold-500/20 bg-maroon-950/60 p-2">
+                <label className="flex items-center justify-between gap-1 text-[10px] text-ivory-200/80">
+                  <span>Custom Bg</span>
+                  <input
+                    type="color"
+                    value={
+                      activePage.customBgColor ||
+                      PAGE_COLOR_THEMES.find((t) => t.id === activePage.background)?.swatchHex ||
+                      '#4a0e17'
+                    }
+                    onChange={(e) =>
+                      applyThemeToPage(
+                        activePage,
+                        'custom',
+                        e.target.value,
+                        activePage.customAccentColor,
+                      )
+                    }
+                    className="h-6 w-8 cursor-pointer rounded border border-gold-500/40 bg-transparent"
+                  />
                 </label>
-                <label className="space-y-1">
-                  <span className="text-[10px] text-ivory-200/70">Ornate Border</span>
-                  <select
-                    value={activePage.borderStyle}
-                    onChange={(e) =>
-                      updatePage(activePage.id, { borderStyle: e.target.value as BorderStyle })
+                <label className="flex items-center justify-between gap-1 text-[10px] text-ivory-200/80">
+                  <span>Border Gold</span>
+                  <input
+                    type="color"
+                    value={
+                      activePage.customAccentColor ||
+                      PAGE_COLOR_THEMES.find((t) => t.id === activePage.background)?.accentHex ||
+                      '#D4AF37'
                     }
-                    className="w-full rounded border border-gold-500/25 bg-maroon-950 px-1.5 py-1 text-[11px] text-ivory-100"
-                  >
-                    <option value="rajwadi-arch">Rajwadi Arch</option>
-                    <option value="mandala-frame">Mandala Frame</option>
-                    <option value="bandhani-corners">Bandhani Corners</option>
-                    <option value="double-zari">Double Zari</option>
-                    <option value="minimal">Minimal</option>
-                  </select>
+                    onChange={(e) =>
+                      updatePage(activePage.id, { customAccentColor: e.target.value })
+                    }
+                    className="h-6 w-8 cursor-pointer rounded border border-gold-500/40 bg-transparent"
+                  />
                 </label>
               </div>
+
+              <label className="block space-y-1">
+                <span className="text-[10px] text-ivory-200/70">Ornate Border Style</span>
+                <select
+                  value={activePage.borderStyle}
+                  onChange={(e) =>
+                    updatePage(activePage.id, { borderStyle: e.target.value as BorderStyle })
+                  }
+                  className="w-full rounded border border-gold-500/25 bg-maroon-950 px-2 py-1.5 text-[11px] text-ivory-100"
+                >
+                  <option value="rajwadi-arch">Rajwadi Arch</option>
+                  <option value="mandala-frame">Mandala Frame</option>
+                  <option value="bandhani-corners">Bandhani Corners</option>
+                  <option value="double-zari">Double Zari</option>
+                  <option value="minimal">Minimal</option>
+                </select>
+              </label>
             </div>
           )}
 
