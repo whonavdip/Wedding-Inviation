@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-03T11:47:20.462Z",
+  "updatedAt": "2026-12-03T16:28:00.000Z",
   "couple": {
     "groomFirstEn": "Navdip",
     "groomFullEn": "Navdip Tundiya",
@@ -48,35 +48,67 @@
   "preweddingPhotos": [
     {
       "id": "pw-1",
-      "url": "/images/prewedding-palace.jpg",
-      "title": "Golden Hour at the Palace Arch",
-      "caption": "Where heritage sandstone whispered our forever.",
-      "location": "Laxmi Vilas Heritage Courtyard",
+      "url": "/01_heritage_palace_courtyard.png",
+      "title": "Heritage Palace Courtyard",
+      "caption": "Where timeless royal arches framed the beginning of our forever.",
+      "location": "Heritage Palace Courtyard",
       "frameStyle": "arch"
     },
     {
       "id": "pw-2",
-      "url": "/images/prewedding-courtyard.jpg",
-      "title": "Marigold & Lantern Twilight",
-      "caption": "Walking hand-in-hand beneath warm festive lights.",
-      "location": "Adalaj Heritage Walkway",
+      "url": "/02_sunset_beach_walk.png",
+      "title": "Sunset Shoreline Stroll",
+      "caption": "Walking hand-in-hand as golden waves whispered our promise.",
+      "location": "Golden Coastline Promenade",
       "frameStyle": "keepsake"
     },
     {
       "id": "pw-3",
-      "url": "/images/prewedding-portrait.jpg",
-      "title": "A Quiet Promise",
-      "caption": "Every glance holds a thousand unspoken blessings.",
-      "location": "Ahmedabad Sunset Studio",
+      "url": "/03_botanical_garden_bench.png",
+      "title": "Whispers in the Botanical Garden",
+      "caption": "Quiet laughter tucked beneath blooming canopies and dappled sunlight.",
+      "location": "Botanical Conservatory Bench",
       "frameStyle": "oval"
     },
     {
       "id": "pw-4",
-      "url": "/images/prewedding-lake.jpg",
-      "title": "Chhatri Reflections at Dusk",
-      "caption": "Diyas on the water, crimson skies, and a new beginning.",
-      "location": "Royal Lake Pavilion",
+      "url": "/04_twilight_rooftop_cityscape.png",
+      "title": "Twilight Rooftop Horizons",
+      "caption": "City lights twinkling softly as evening skies turned to gold and violet.",
+      "location": "Skyline Heritage Terrace",
       "frameStyle": "panoramic"
+    },
+    {
+      "id": "pw-5",
+      "url": "/05_heritage_library_bench.png",
+      "title": "Misty Morning Above the Peaks",
+      "caption": "Crisp mountain air, warm sunrise glow, and two hearts in harmony.",
+      "location": "Misty Mountain Overlook",
+      "frameStyle": "panoramic"
+    },
+    {
+      "id": "pw-6",
+      "url": "/06_misty_mountain_sunrise.png",
+      "title": "Pages of Our Story",
+      "caption": "Surrounded by vintage shelves, writing the loveliest chapter yet.",
+      "location": "Old World Heritage Library",
+      "frameStyle": "arch"
+    },
+    {
+      "id": "pw-7",
+      "url": "/07_twilight_lantern_lakeside.png",
+      "title": "Among Golden Marigolds",
+      "caption": "Vibrant saffron blooms and festive blessings ringing in our new life.",
+      "location": "Royal Marigold Flower Market",
+      "frameStyle": "keepsake"
+    },
+    {
+      "id": "pw-8",
+      "url": "/08_marigold_flower_market.png",
+      "title": "Lantern Reflections by the Lake",
+      "caption": "Warm glowing lanterns dancing across still twilight waters.",
+      "location": "Tranquil Lakeside Pavilion",
+      "frameStyle": "oval"
     }
   ],
  
