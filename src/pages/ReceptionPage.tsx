@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Lenis from 'lenis';
 import {
   ArrowDown,
   CheckCircle2,
@@ -62,6 +63,51 @@ export const ReceptionPage: React.FC = () => {
     const seconds = Math.floor((diff / 1000) % 60);
     return { days, hours, minutes, seconds };
   }, [data.reception.isoDateTime, nowMs]);
+
+  // Damped Slow Smooth Scroll (Lenis) synced with GSAP ScrollTrigger so animations hit cleanly even on fast wheel/trackpad flicks
+  useEffect(() => {
+    const lenis = new Lenis({
+      lerp: 0.055,
+      wheelMultiplier: 0.62,
+      touchMultiplier: 0.78,
+      smoothWheel: true,
+      virtualScroll: (ev) => {
+        // Cap aggressive fast wheel/trackpad flicks so the page glides smoothly without skipping animations
+        if (Math.abs(ev.deltaY) > 155) {
+          ev.deltaY = Math.sign(ev.deltaY) * 155;
+        }
+        return true;
+      },
+    });
+
+    lenis.on('scroll', ScrollTrigger.update);
+
+    const tick = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+
+    // Smooth slow glide for anchor links (#save-the-date, #gallery, #rsvp, etc.)
+    const onAnchorClick = (e: MouseEvent) => {
+      const targetEl = (e.target as HTMLElement | null)?.closest('a[href^="#"]');
+      if (!targetEl) return;
+      const hash = targetEl.getAttribute('href');
+      if (!hash || hash === '#') return;
+      const dest = document.querySelector<HTMLElement>(hash);
+      if (dest) {
+        e.preventDefault();
+        lenis.scrollTo(dest, { duration: 1.8 });
+      }
+    };
+    document.addEventListener('click', onAnchorClick);
+
+    return () => {
+      document.removeEventListener('click', onAnchorClick);
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+    };
+  }, []);
 
   // GSAP 3D Scroll & Zoom Animations
   useEffect(() => {
@@ -200,37 +246,27 @@ export const ReceptionPage: React.FC = () => {
   };
 
   const navItems = [
-    { href: '#couple', label: 'The Couple' },
-    { href: '#save-the-date', label: 'Save The Date' },
-    { href: '#gallery', label: 'Pre-Wedding' },
-    { href: '#evening', label: 'Evening Flow' },
-    { href: '#venue', label: 'Venue' },
-    { href: '#rsvp', label: 'RSVP' },
-  ];
+    data.sections.showCouple && { href: '#couple', label: 'The Couple' },
+    data.sections.showDateReveal && { href: '#save-the-date', label: 'Save The Date' },
+    data.sections.showGallery && { href: '#gallery', label: 'Pre-Wedding' },
+    data.sections.showEvening && { href: '#evening', label: 'Evening Flow' },
+    data.sections.showVenue && { href: '#venue', label: 'Venue' },
+    data.sections.showRsvp && { href: '#rsvp', label: 'RSVP' },
+  ].filter((x): x is { href: string; label: string } => Boolean(x));
 
-  const receptionEveningHighlights = [
-    {
-      time: '7:30 PM Onwards',
-      title: 'Royal Welcome & Shehnai Melodies',
-      description:
-        'Arrive to warm Gujarati hospitality, refreshing welcome drinks, and live classical instrumental melodies in the courtyard.',
-      icon: Music,
-    },
-    {
-      time: '8:15 PM',
-      title: 'Grand Entry & Blessings',
-      description:
-        'Join in welcoming the newlyweds with floral showers, stage portraits, and heartfelt warm wishes.',
-      icon: Crown,
-    },
-    {
-      time: '8:45 PM Onwards',
-      title: 'Royal Reception Banquet',
-      description:
-        'Savor an authentic gourmet vegetarian feast crafted with traditional Gujarati flavors and festive desserts.',
-      icon: Utensils,
-    },
-  ];
+  const getEveningIcon = (icon: 'music' | 'crown' | 'utensils' | 'sparkles') => {
+    switch (icon) {
+      case 'music':
+        return Music;
+      case 'crown':
+        return Crown;
+      case 'utensils':
+        return Utensils;
+      case 'sparkles':
+      default:
+        return Sparkles;
+    }
+  };
 
   return (
     <div
@@ -456,10 +492,11 @@ export const ReceptionPage: React.FC = () => {
       </section>
 
       {/* SECTION 2: THE COUPLE & BLESSINGS */}
-      <section
-        id="couple"
-        className="relative z-10 mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24 2xl:max-w-[1380px]"
-      >
+      {data.sections.showCouple && (
+        <section
+          id="couple"
+          className="relative z-10 mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24 2xl:max-w-[1380px]"
+        >
         <div className="scroll-reveal-3d mb-12 text-center">
           <p className="text-xs font-bold uppercase tracking-[0.3em] text-maroon-700">
             With Blessings of Our Elders
@@ -512,72 +549,83 @@ export const ReceptionPage: React.FC = () => {
             </p>
           </Tilt3DCard>
         </div>
-      </section>
+        </section>
+      )}
 
       {/* SECTION 3: RANDOMIZED 3D SURPRISE DATE REVEAL & CALENDAR */}
-      <SaveTheDateCalendarSection
-        reception={data.reception}
-        coupleTitle={`${data.couple.groomFirstEn} & ${data.couple.brideFirstEn}`}
-        monogram={data.couple.monogram}
-        countdown={countdown}
-        onDownloadIcs={handleDownloadCalendar}
-        onCelebrate={triggerBlessings}
-      />
+      {data.sections.showDateReveal && (
+        <SaveTheDateCalendarSection
+          reception={data.reception}
+          coupleTitle={`${data.couple.groomFirstEn} & ${data.couple.brideFirstEn}`}
+          monogram={data.couple.monogram}
+          triviaQuestions={data.triviaQuestions}
+          countdown={countdown}
+          onDownloadIcs={handleDownloadCalendar}
+          onCelebrate={triggerBlessings}
+        />
+      )}
 
       {/* SECTION 4: 3D PRE-WEDDING CHRONICLES GALLERY (WITH ZOOM-ON-SCROLL) */}
-      <PreweddingGallerySection
-        photos={data.preweddingPhotos}
-        coupleLabel={`${data.couple.groomFirstEn} & ${data.couple.brideFirstEn}`}
-      />
+      {data.sections.showGallery && (
+        <PreweddingGallerySection
+          photos={data.preweddingPhotos}
+          coupleLabel={`${data.couple.groomFirstEn} & ${data.couple.brideFirstEn}`}
+        />
+      )}
 
-      {/* SECTION 5: RECEPTION EVENING FLOW (NO OTHER CEREMONIES) */}
-      <section
-        id="evening"
-        className="relative z-10 mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24 2xl:max-w-[1380px]"
-      >
-        <div className="scroll-reveal-3d mb-12 text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.3em] text-maroon-700">
-            An Unforgettable Celebration
-          </p>
-          <h2 className="mt-2 font-display text-3xl font-bold text-maroon-900 sm:text-4xl xl:text-5xl">
-            The Reception Evening
-          </h2>
-          <p className="mx-auto mt-2 max-w-xl font-serif text-base italic text-maroon-800/80 sm:text-lg">
-            {data.reception.subtitleEn}
-          </p>
-        </div>
+      {/* SECTION 5: RECEPTION EVENING FLOW (DYNAMIC, NO OTHER CEREMONIES) */}
+      {data.sections.showEvening && (
+        <section
+          id="evening"
+          className="relative z-10 mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24 2xl:max-w-[1380px]"
+        >
+          <div className="scroll-reveal-3d mb-12 text-center">
+            <p className="text-xs font-bold uppercase tracking-[0.3em] text-maroon-700">
+              An Unforgettable Celebration
+            </p>
+            <h2 className="mt-2 font-display text-3xl font-bold text-maroon-900 sm:text-4xl xl:text-5xl">
+              The Reception Evening
+            </h2>
+            {data.reception.subtitleEn && (
+              <p className="mx-auto mt-2 max-w-xl font-serif text-base italic text-maroon-800/80 sm:text-lg">
+                {data.reception.subtitleEn}
+              </p>
+            )}
+          </div>
 
-        <div className="evening-flow-grid grid grid-cols-1 gap-6 md:grid-cols-3 lg:gap-8">
-          {receptionEveningHighlights.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Tilt3DCard
-                key={item.title}
-                className="evening-card-3d rounded-3xl border border-gold-500/45 bg-white/92 p-7 shadow-[0_20px_50px_rgba(107,17,31,0.1)] backdrop-blur-md"
-              >
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-gold-500/40 bg-gradient-to-br from-maroon-700 to-maroon-900 text-gold-200 shadow-sm">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-gold-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-maroon-800">
-                  <Clock className="h-3 w-3 text-gold-700" /> {item.time}
-                </div>
-                <h3 className="mt-3 font-display text-xl font-bold text-maroon-900">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-maroon-800/80">
-                  {item.description}
-                </p>
-              </Tilt3DCard>
-            );
-          })}
-        </div>
-      </section>
+          <div className="evening-flow-grid grid grid-cols-1 gap-6 md:grid-cols-3 lg:gap-8">
+            {data.eveningHighlights.map((item) => {
+              const Icon = getEveningIcon(item.icon);
+              return (
+                <Tilt3DCard
+                  key={item.id}
+                  className="evening-card-3d rounded-3xl border border-gold-500/45 bg-white/92 p-7 shadow-[0_20px_50px_rgba(107,17,31,0.1)] backdrop-blur-md"
+                >
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-gold-500/40 bg-gradient-to-br from-maroon-700 to-maroon-900 text-gold-200 shadow-sm">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-gold-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-maroon-800">
+                    <Clock className="h-3 w-3 text-gold-700" /> {item.time}
+                  </div>
+                  <h3 className="mt-3 font-display text-xl font-bold text-maroon-900">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-maroon-800/80">
+                    {item.description}
+                  </p>
+                </Tilt3DCard>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* SECTION 6: RECEPTION VENUE & HOSPITALITY */}
-      <section
-        id="venue"
-        className="relative z-10 mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20 2xl:max-w-[1320px]"
-      >
+      {data.sections.showVenue && (
+        <section
+          id="venue"
+          className="relative z-10 mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20 2xl:max-w-[1320px]"
+        >
         <Tilt3DCard
           intensity={6}
           className="scroll-reveal-3d rounded-[2rem] border-2 border-gold-500/50 bg-gradient-to-br from-white/95 via-[#FFF9EE]/95 to-[#FBF0DA]/95 p-7 shadow-[0_28px_75px_rgba(107,17,31,0.14)] backdrop-blur-md sm:p-12"
@@ -634,13 +682,15 @@ export const ReceptionPage: React.FC = () => {
             </div>
           </div>
         </Tilt3DCard>
-      </section>
+        </section>
+      )}
 
       {/* SECTION 7: RSVP & BLESSINGS WALL */}
-      <section
-        id="rsvp"
-        className="relative z-10 mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24 2xl:max-w-[1380px]"
-      >
+      {data.sections.showRsvp && (
+        <section
+          id="rsvp"
+          className="relative z-10 mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24 2xl:max-w-[1380px]"
+        >
         <div className="scroll-reveal-3d mb-10 text-center">
           <p className="text-xs font-bold uppercase tracking-[0.3em] text-maroon-700">
             Kindly Respond
@@ -776,7 +826,8 @@ export const ReceptionPage: React.FC = () => {
             </div>
           </div>
         </div>
-      </section>
+        </section>
+      )}
 
       {/* Clean Reception Footer (No Studio Link) */}
       <footer className="relative z-10 border-t border-gold-500/30 bg-[#FFF8EB]/95 py-8 text-center text-xs text-maroon-800/80">

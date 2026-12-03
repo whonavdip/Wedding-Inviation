@@ -5,20 +5,29 @@ import {
   ArrowUp,
   CalendarPlus,
   CheckCircle2,
+  Clock,
+  CloudDownload,
   CloudUpload,
   Download,
   ExternalLink,
   FileJson,
   Heart,
   Image as ImageIcon,
+  LayoutGrid,
   MapPin,
   Plus,
   Save,
   Trash2,
   Upload,
 } from 'lucide-react';
+import { getGitHubContentsApiUrl, getGitHubRawUrl, GITHUB_SOURCE } from '../config/githubSource';
 import { useInvitationStore } from '../store/useInvitationStore';
-import type { PreweddingPhoto, ReceptionJsonBundle } from '../types/invitation';
+import type {
+  EveningHighlight,
+  PreweddingPhoto,
+  ReceptionJsonBundle,
+  ReceptionSectionsConfig,
+} from '../types/invitation';
 import { buildIcsContent, compressImageToDataUrl } from '../utils/imageUtils';
 
 function toUtf8Base64(text: string): string {
@@ -35,22 +44,79 @@ export const UpdateReceptionDetailsPage: React.FC = () => {
     data,
     updateCouple,
     updateReception,
+    updateSections,
+    addEveningItem,
+    updateEveningItem,
+    deleteEveningItem,
     addPhoto,
     updatePhoto,
     deletePhoto,
     reorderPhoto,
     applyReceptionBundle,
     buildReceptionJsonPayload,
+    syncFromGitHubRestApi,
   } = useInvitationStore();
 
   const [statusMsg, setStatusMsg] = useState<{ kind: 'ok' | 'info' | 'err'; text: string } | null>(
     null,
   );
-  const [githubOwner, setGithubOwner] = useState('whonavdip');
-  const [githubRepo, setGithubRepo] = useState('Wedding-Inviation');
-  const [githubBranch, setGithubBranch] = useState('main');
+  const [githubOwner, setGithubOwner] = useState<string>(GITHUB_SOURCE.owner);
+  const [githubRepo, setGithubRepo] = useState<string>(GITHUB_SOURCE.repo);
+  const [githubBranch, setGithubBranch] = useState<string>(GITHUB_SOURCE.branch);
   const [githubToken, setGithubToken] = useState('');
   const [publishing, setPublishing] = useState(false);
+
+  const handlePullFromGitHub = async () => {
+    const res = await syncFromGitHubRestApi();
+    if (res.ok) {
+      showStatus('ok', 'Synced latest reception-data.json directly from GitHub REST API!');
+    } else {
+      showStatus('err', res.error || 'Could not fetch from GitHub REST API.');
+    }
+  };
+
+  const handleSyncImagesFromGitHubFolder = async () => {
+    try {
+      const res = await fetch(`${getGitHubContentsApiUrl(GITHUB_SOURCE.imagesDir)}&t=${Date.now()}`, {
+        cache: 'no-store',
+      });
+      if (!res.ok) {
+        showStatus('err', `GitHub API returned ${res.status} while listing public/images.`);
+        return;
+      }
+      const files = (await res.json()) as Array<{ name: string; type: string; path: string }>;
+      const imageFiles = files.filter(
+        (f) => f.type === 'file' && /\.(png|jpe?g|webp|gif)$/i.test(f.name),
+      );
+      const existingUrls = new Set(data.preweddingPhotos.map((p) => p.url));
+      let addedCount = 0;
+
+      for (const file of imageFiles) {
+        const localUrl = `/images/${file.name}`;
+        const rawUrl = getGitHubRawUrl(file.path);
+        if (!existingUrls.has(localUrl) && !existingUrls.has(rawUrl)) {
+          addPhoto({
+            id: `pw-gh-${Date.now()}-${addedCount}`,
+            url: rawUrl,
+            title: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' '),
+            caption: 'Cherished pre-wedding moment.',
+            location: 'Gujarat, India',
+            frameStyle: 'arch',
+          });
+          addedCount += 1;
+        }
+      }
+
+      showStatus(
+        addedCount > 0 ? 'ok' : 'info',
+        addedCount > 0
+          ? `Imported ${addedCount} new photo(s) from GitHub public/images! Click "Save to JSON" or Publish.`
+          : 'All photos in GitHub public/images are already listed in your gallery.',
+      );
+    } catch (err) {
+      showStatus('err', err instanceof Error ? err.message : 'Failed to list GitHub images.');
+    }
+  };
 
   useEffect(() => {
     document.title = 'Update Reception Details & Photos (JSON)';
@@ -251,6 +317,13 @@ export const UpdateReceptionDetailsPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handlePullFromGitHub}
+              className="inline-flex items-center gap-1.5 rounded-full border border-gold-500/60 bg-white px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-maroon-900 shadow-sm hover:bg-gold-100/60"
+            >
+              <CloudDownload className="h-3.5 w-3.5 text-gold-600" /> Pull GitHub JSON
+            </button>
             <button
               type="button"
               onClick={handleSaveToJson}
@@ -588,15 +661,24 @@ export const UpdateReceptionDetailsPage: React.FC = () => {
               <ImageIcon className="h-5 w-5 text-gold-600" />
               <span>3. Pre-Wedding Photos ({data.preweddingPhotos.length})</span>
             </div>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-maroon-800 px-4 py-2 text-xs font-bold uppercase tracking-wider text-gold-100 shadow hover:bg-maroon-700">
-              <Upload className="h-3.5 w-3.5 text-gold-300" /> Upload New Photo
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => handlePhotoUpload(e)}
-                className="hidden"
-              />
-            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleSyncImagesFromGitHubFolder}
+                className="inline-flex items-center gap-1.5 rounded-full border border-gold-500/60 bg-[#FFFDF8] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-maroon-900 shadow-sm hover:bg-gold-100/70"
+              >
+                <CloudDownload className="h-3.5 w-3.5 text-gold-600" /> Sync from GitHub Folder
+              </button>
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-maroon-800 px-4 py-2 text-xs font-bold uppercase tracking-wider text-gold-100 shadow hover:bg-maroon-700">
+                <Upload className="h-3.5 w-3.5 text-gold-300" /> Upload New Photo
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handlePhotoUpload(e)}
+                  className="hidden"
+                />
+              </label>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -692,13 +774,130 @@ export const UpdateReceptionDetailsPage: React.FC = () => {
           </div>
         </section>
 
-        {/* 4. Save JSON / Publish Directly to GitHub Pages */}
+        {/* 4. Dynamic Sections & Reception Evening Flow */}
+        <section className="rounded-3xl border border-gold-500/45 bg-white/92 p-6 shadow-lg">
+          <div className="mb-4 flex items-center gap-2 font-display text-xl font-bold text-maroon-900">
+            <LayoutGrid className="h-5 w-5 text-gold-600" />
+            <span>4. Dynamic Sections &amp; Evening Schedule</span>
+          </div>
+
+          <div className="mb-6">
+            <div className="mb-2 text-xs font-bold uppercase tracking-wider text-maroon-800">
+              Show / Hide Sections on Reception Site:
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-6">
+              {(
+                [
+                  { key: 'showCouple', label: 'The Couple' },
+                  { key: 'showDateReveal', label: 'Date Reveal Game' },
+                  { key: 'showGallery', label: 'Pre-Wedding Photos' },
+                  { key: 'showEvening', label: 'Evening Flow' },
+                  { key: 'showVenue', label: 'Venue & Map' },
+                  { key: 'showRsvp', label: 'RSVP & Wishes' },
+                ] as Array<{ key: keyof ReceptionSectionsConfig; label: string }>
+              ).map((sec) => (
+                <label
+                  key={sec.key}
+                  className="flex cursor-pointer items-center gap-2 rounded-xl border border-gold-500/35 bg-[#FFFDF8] px-3 py-2 text-xs font-semibold text-maroon-900"
+                >
+                  <input
+                    type="checkbox"
+                    checked={data.sections[sec.key]}
+                    onChange={(e) => updateSections({ [sec.key]: e.target.checked })}
+                    className="accent-maroon-800"
+                  />
+                  <span>{sec.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-3 border-t border-gold-500/25 pt-4">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-maroon-800">
+                <Clock className="h-3.5 w-3.5 text-gold-600" /> Reception Evening Flow Cards (
+                {data.eveningHighlights.length})
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  addEveningItem({
+                    id: `eve-${Date.now()}`,
+                    time: '9:30 PM',
+                    title: 'New Reception Highlight',
+                    description: 'Describe this evening moment for your guests.',
+                    icon: 'sparkles',
+                  })
+                }
+                className="inline-flex items-center gap-1 rounded-full bg-maroon-800 px-3 py-1 text-[11px] font-bold text-gold-100"
+              >
+                <Plus className="h-3 w-3" /> Add Highlight
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              {data.eveningHighlights.map((item) => (
+                <div
+                  key={item.id}
+                  className="space-y-2 rounded-2xl border border-gold-500/35 bg-[#FFFDF8] p-3.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <select
+                      value={item.icon}
+                      onChange={(e) =>
+                        updateEveningItem(item.id, {
+                          icon: e.target.value as EveningHighlight['icon'],
+                        })
+                      }
+                      className="rounded-lg border border-gold-500/30 bg-white px-2 py-1 text-[11px]"
+                    >
+                      <option value="music">Music / Shehnai</option>
+                      <option value="crown">Grand Entry / Crown</option>
+                      <option value="utensils">Dinner / Feast</option>
+                      <option value="sparkles">Sparkles / Celebration</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => deleteEveningItem(item.id)}
+                      className="rounded p-1 text-rose-600 hover:bg-rose-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={item.time}
+                    onChange={(e) => updateEveningItem(item.id, { time: e.target.value })}
+                    placeholder="Time"
+                    className="w-full rounded-lg border border-gold-500/30 bg-white px-2.5 py-1.5 text-xs font-semibold"
+                  />
+                  <input
+                    type="text"
+                    value={item.title}
+                    onChange={(e) => updateEveningItem(item.id, { title: e.target.value })}
+                    placeholder="Card Title"
+                    className="w-full rounded-lg border border-gold-500/30 bg-white px-2.5 py-1.5 text-xs font-bold"
+                  />
+                  <textarea
+                    rows={2}
+                    value={item.description}
+                    onChange={(e) => updateEveningItem(item.id, { description: e.target.value })}
+                    placeholder="Description"
+                    className="w-full rounded-lg border border-gold-500/30 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 5. Save JSON / Publish Directly to GitHub Pages */}
         <section className="rounded-3xl border-2 border-gold-500/60 bg-gradient-to-br from-white via-[#FFF9EE] to-[#FBF0DA] p-6 shadow-xl">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 font-display text-xl font-bold text-maroon-900">
                 <FileJson className="h-5 w-5 text-gold-600" />
-                <span>4. Save &amp; Publish `reception-data.json`</span>
+                <span>5. Save &amp; Publish `reception-data.json`</span>
               </div>
               <p className="mt-1 text-xs text-maroon-800/80">
                 In local dev (`npm run dev`), <strong>Save to JSON</strong> writes{' '}

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Calendar, CalendarPlus, Dices, ExternalLink, Heart, Sparkles } from 'lucide-react';
-import type { ReceptionDetails } from '../../types/invitation';
+import type { ReceptionDetails, TriviaQuestion } from '../../types/invitation';
 import { ArcadeCatcherReveal } from './reveals/ArcadeCatcherReveal';
 import { EnvelopeWaxReveal } from './reveals/EnvelopeWaxReveal';
 import { SafeCrackerReveal } from './reveals/SafeCrackerReveal';
@@ -38,6 +38,7 @@ interface Props {
   reception: ReceptionDetails;
   coupleTitle: string;
   monogram: string;
+  triviaQuestions?: TriviaQuestion[];
   countdown: { days: number; hours: number; minutes: number; seconds: number };
   onDownloadIcs: () => void;
   onCelebrate?: () => void;
@@ -64,6 +65,7 @@ export const SaveTheDateCalendarSection: React.FC<Props> = ({
   reception,
   coupleTitle,
   monogram,
+  triviaQuestions,
   countdown,
   onDownloadIcs,
   onCelebrate,
@@ -224,7 +226,11 @@ export const SaveTheDateCalendarSection: React.FC<Props> = ({
                 />
               )}
               {mode === 'trivia' && (
-                <TriviaQuizReveal coupleTitle={coupleTitle} onUnlock={handleUnlock} />
+                <TriviaQuizReveal
+                  coupleTitle={coupleTitle}
+                  customQuestions={triviaQuestions}
+                  onUnlock={handleUnlock}
+                />
               )}
               {mode === 'arcade' && <ArcadeCatcherReveal onUnlock={handleUnlock} />}
               {mode === 'envelope' && (

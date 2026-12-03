@@ -171,6 +171,29 @@ export interface PreweddingPhoto {
   frameStyle: 'arch' | 'oval' | 'panoramic' | 'keepsake';
 }
 
+export interface EveningHighlight {
+  id: string;
+  time: string;
+  title: string;
+  description: string;
+  icon: 'music' | 'crown' | 'utensils' | 'sparkles';
+}
+
+export interface ReceptionSectionsConfig {
+  showCouple: boolean;
+  showDateReveal: boolean;
+  showGallery: boolean;
+  showEvening: boolean;
+  showVenue: boolean;
+  showRsvp: boolean;
+}
+
+export interface TriviaQuestion {
+  q: string;
+  options: string[];
+  reaction: string;
+}
+
 export interface RsvpSubmission {
   id: string;
   guestName: string;
@@ -185,6 +208,9 @@ export interface ReceptionJsonBundle {
   couple: CoupleInfo;
   reception: ReceptionDetails;
   preweddingPhotos: PreweddingPhoto[];
+  eveningHighlights?: EveningHighlight[];
+  sections?: ReceptionSectionsConfig;
+  triviaQuestions?: TriviaQuestion[];
 }
 
 export interface InvitationData {
@@ -195,6 +221,9 @@ export interface InvitationData {
   events: WeddingEvent[];
   reception: ReceptionDetails;
   preweddingPhotos: PreweddingPhoto[];
+  eveningHighlights: EveningHighlight[];
+  sections: ReceptionSectionsConfig;
+  triviaQuestions: TriviaQuestion[];
   pages: KankotriPage[];
   rsvps: RsvpSubmission[];
 }

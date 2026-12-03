@@ -1,37 +1,49 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Heart, HelpCircle } from 'lucide-react';
+import type { TriviaQuestion } from '../../../types/invitation';
 
 interface Props {
   coupleTitle: string;
+  customQuestions?: TriviaQuestion[];
   onUnlock: () => void;
 }
 
-export const TriviaQuizReveal: React.FC<Props> = ({ coupleTitle, onUnlock }) => {
-  const questions = [
+export const TriviaQuizReveal: React.FC<Props> = ({
+  coupleTitle,
+  customQuestions,
+  onUnlock,
+}) => {
+  const defaultQuestions: TriviaQuestion[] = [
     {
       q: `Where did ${coupleTitle} first meet?`,
       options: [
         'Over filter coffee in Ahmedabad',
         'At a friend’s Garba night',
-        'On a sunny monsoon road trip',
+        'Through family introductions',
       ],
       reaction: 'Sweet memories! Every great story starts with a smile.',
     },
     {
       q: 'Who took longer to get ready for the pre-wedding shoot?',
-      options: ['Definitely the Groom!', 'The Bride — perfecting her lehenga!', 'Both arrived fashionably late'],
+      options: [
+        'Definitely the Groom!',
+        'The Bride — perfecting her outfit!',
+        'Both arrived fashionably late',
+      ],
       reaction: 'Haha, worth every single minute for those portraits!',
     },
     {
       q: 'What is the highlight of our Reception evening?',
       options: [
-        'Royal Gujarati feast & celebrating with YOU!',
-        'Live Shehnai & acoustic music',
+        'Celebrating & dining with YOU!',
+        'Live music & joyful memories',
         'Candid family photos on stage',
       ],
       reaction: 'All of the above — especially celebrating with you!',
     },
   ];
+  const questions =
+    customQuestions && customQuestions.length > 0 ? customQuestions : defaultQuestions;
 
   const [step, setStep] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);

@@ -1,7 +1,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import {
+  getGitHubContentsApiUrl,
+  getGitHubRawUrl,
+  GITHUB_SOURCE,
+} from '../config/githubSource';
 import { DEFAULT_INVITATION_DATA } from '../data/defaultInvitation';
 import type {
   CoupleInfo,
+  EveningHighlight,
   InvitationData,
   KankotriBlock,
   KankotriPage,
@@ -9,7 +15,9 @@ import type {
   PreweddingPhoto,
   ReceptionDetails,
   ReceptionJsonBundle,
+  ReceptionSectionsConfig,
   RsvpSubmission,
+  TriviaQuestion,
   WeddingEvent,
 } from '../types/invitation';
 
@@ -25,11 +33,56 @@ function hashText(str: string): string {
   return (h >>> 0).toString(36);
 }
 
+async function fetchLiveReceptionJsonText(): Promise<string | null> {
+  const isLocal =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+  const urls: Array<{ url: string; headers?: Record<string, string> }> = isLocal
+    ? [
+        { url: `/reception-data.json?v=${Date.now()}` },
+        {
+          url: `${getGitHubContentsApiUrl(GITHUB_SOURCE.dataPath)}&t=${Date.now()}`,
+          headers: { Accept: 'application/vnd.github.raw+json' },
+        },
+        { url: `${getGitHubRawUrl(GITHUB_SOURCE.dataPath)}?v=${Date.now()}` },
+      ]
+    : [
+        {
+          url: `${getGitHubContentsApiUrl(GITHUB_SOURCE.dataPath)}&t=${Date.now()}`,
+          headers: { Accept: 'application/vnd.github.raw+json' },
+        },
+        { url: `${getGitHubRawUrl(GITHUB_SOURCE.dataPath)}?v=${Date.now()}` },
+        { url: `/reception-data.json?v=${Date.now()}` },
+      ];
+
+  for (const candidate of urls) {
+    try {
+      const res = await fetch(candidate.url, {
+        cache: 'no-store',
+        headers: candidate.headers,
+      });
+      if (res.ok) {
+        const text = await res.text();
+        if (text.trim().startsWith('{')) return text;
+      }
+    } catch {
+      // Try next fallback source
+    }
+  }
+  return null;
+}
+
 interface InvitationContextValue {
   data: InvitationData;
   setPaperFormat: (format: PaperFormat) => void;
   updateCouple: (patch: Partial<CoupleInfo>) => void;
   updateReception: (patch: Partial<ReceptionDetails>) => void;
+  updateSections: (patch: Partial<ReceptionSectionsConfig>) => void;
+  addEveningItem: (item: EveningHighlight) => void;
+  updateEveningItem: (id: string, patch: Partial<EveningHighlight>) => void;
+  deleteEveningItem: (id: string) => void;
+  updateTriviaQuestions: (questions: TriviaQuestion[]) => void;
   addEvent: (event: WeddingEvent) => void;
   updateEvent: (id: string, patch: Partial<WeddingEvent>) => void;
   deleteEvent: (id: string) => void;
@@ -51,6 +104,7 @@ interface InvitationContextValue {
   syncMasterToKankotriPages: () => void;
   applyReceptionBundle: (bundle: ReceptionJsonBundle) => void;
   buildReceptionJsonPayload: () => ReceptionJsonBundle;
+  syncFromGitHubRestApi: () => Promise<{ ok: boolean; error?: string }>;
   addRsvp: (rsvp: Omit<RsvpSubmission, 'id' | 'createdAt'>) => void;
   exportJson: () => string;
   importJson: (raw: string) => { ok: boolean; error?: string };
@@ -76,6 +130,15 @@ function loadInitialData(): InvitationData {
         Array.isArray(parsed.preweddingPhotos) && parsed.preweddingPhotos.length > 0
           ? parsed.preweddingPhotos
           : DEFAULT_INVITATION_DATA.preweddingPhotos,
+      eveningHighlights:
+        Array.isArray(parsed.eveningHighlights) && parsed.eveningHighlights.length > 0
+          ? parsed.eveningHighlights
+          : DEFAULT_INVITATION_DATA.eveningHighlights,
+      sections: { ...DEFAULT_INVITATION_DATA.sections, ...(parsed.sections || {}) },
+      triviaQuestions:
+        Array.isArray(parsed.triviaQuestions) && parsed.triviaQuestions.length > 0
+          ? parsed.triviaQuestions
+          : DEFAULT_INVITATION_DATA.triviaQuestions,
     };
   } catch {
     return DEFAULT_INVITATION_DATA;
@@ -113,11 +176,10 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     [persistAndBroadcast],
   );
 
-  // Fetch live reception-data.json on startup so GitHub/local JSON updates apply to all visitors
+  // Fetch live reception-data.json via GitHub REST API (or local dev JSON) on startup
   useEffect(() => {
     let active = true;
-    fetch(`/reception-data.json?v=${Date.now()}`, { cache: 'no-store' })
-      .then((res) => (res.ok ? res.text() : null))
+    fetchLiveReceptionJsonText()
       .then((rawText) => {
         if (!active || !rawText) return;
         const remoteHash = hashText(rawText);
@@ -128,7 +190,6 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           // ignore
         }
 
-        // Clean accidental // comment lines if edited directly on GitHub
         const sanitized = rawText.replace(/^\s*\/\/.*$/gm, '');
         const remote = JSON.parse(sanitized) as ReceptionJsonBundle | null;
         if (!remote || !remote.couple || !remote.reception) return;
@@ -153,6 +214,17 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
               Array.isArray(remote.preweddingPhotos) && remote.preweddingPhotos.length > 0
                 ? remote.preweddingPhotos
                 : prev.preweddingPhotos,
+            eveningHighlights:
+              Array.isArray(remote.eveningHighlights) && remote.eveningHighlights.length > 0
+                ? remote.eveningHighlights
+                : prev.eveningHighlights,
+            sections: remote.sections
+              ? { ...prev.sections, ...remote.sections }
+              : prev.sections,
+            triviaQuestions:
+              Array.isArray(remote.triviaQuestions) && remote.triviaQuestions.length > 0
+                ? remote.triviaQuestions
+                : prev.triviaQuestions,
           };
           persistAndBroadcast(next);
           return next;
@@ -460,6 +532,44 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     [commit],
   );
 
+  const updateSections = useCallback(
+    (patch: Partial<ReceptionSectionsConfig>) =>
+      commit((prev) => ({ ...prev, sections: { ...prev.sections, ...patch } })),
+    [commit],
+  );
+
+  const addEveningItem = useCallback(
+    (item: EveningHighlight) =>
+      commit((prev) => ({ ...prev, eveningHighlights: [...prev.eveningHighlights, item] })),
+    [commit],
+  );
+
+  const updateEveningItem = useCallback(
+    (id: string, patch: Partial<EveningHighlight>) =>
+      commit((prev) => ({
+        ...prev,
+        eveningHighlights: prev.eveningHighlights.map((it) =>
+          it.id === id ? { ...it, ...patch } : it,
+        ),
+      })),
+    [commit],
+  );
+
+  const deleteEveningItem = useCallback(
+    (id: string) =>
+      commit((prev) => ({
+        ...prev,
+        eveningHighlights: prev.eveningHighlights.filter((it) => it.id !== id),
+      })),
+    [commit],
+  );
+
+  const updateTriviaQuestions = useCallback(
+    (triviaQuestions: TriviaQuestion[]) =>
+      commit((prev) => ({ ...prev, triviaQuestions })),
+    [commit],
+  );
+
   const applyReceptionBundle = useCallback(
     (bundle: ReceptionJsonBundle) => {
       commit(
@@ -471,6 +581,15 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             Array.isArray(bundle.preweddingPhotos) && bundle.preweddingPhotos.length > 0
               ? bundle.preweddingPhotos
               : prev.preweddingPhotos,
+          eveningHighlights:
+            Array.isArray(bundle.eveningHighlights) && bundle.eveningHighlights.length > 0
+              ? bundle.eveningHighlights
+              : prev.eveningHighlights,
+          sections: bundle.sections ? { ...prev.sections, ...bundle.sections } : prev.sections,
+          triviaQuestions:
+            Array.isArray(bundle.triviaQuestions) && bundle.triviaQuestions.length > 0
+              ? bundle.triviaQuestions
+              : prev.triviaQuestions,
         }),
         bundle.updatedAt || new Date().toISOString(),
       );
@@ -484,9 +603,49 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       couple: data.couple,
       reception: data.reception,
       preweddingPhotos: data.preweddingPhotos,
+      eveningHighlights: data.eveningHighlights,
+      sections: data.sections,
+      triviaQuestions: data.triviaQuestions,
     }),
-    [data.couple, data.reception, data.preweddingPhotos],
+    [
+      data.couple,
+      data.reception,
+      data.preweddingPhotos,
+      data.eveningHighlights,
+      data.sections,
+      data.triviaQuestions,
+    ],
   );
+
+  const syncFromGitHubRestApi = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      const res = await fetch(
+        `${getGitHubContentsApiUrl(GITHUB_SOURCE.dataPath)}&t=${Date.now()}`,
+        {
+          cache: 'no-store',
+          headers: { Accept: 'application/vnd.github.raw+json' },
+        },
+      );
+      if (!res.ok) {
+        return { ok: false, error: `GitHub API returned ${res.status}` };
+      }
+      const rawText = await res.text();
+      const sanitized = rawText.replace(/^\s*\/\/.*$/gm, '');
+      const remote = JSON.parse(sanitized) as ReceptionJsonBundle;
+      if (!remote.couple || !remote.reception) {
+        return { ok: false, error: 'Invalid reception-data.json structure from GitHub.' };
+      }
+      try {
+        localStorage.setItem(REMOTE_HASH_KEY, hashText(rawText));
+      } catch {
+        // ignore
+      }
+      applyReceptionBundle(remote);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : 'GitHub fetch failed' };
+    }
+  }, [applyReceptionBundle]);
 
   const addRsvp = useCallback(
     (rsvp: Omit<RsvpSubmission, 'id' | 'createdAt'>) =>
@@ -537,6 +696,11 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         setPaperFormat,
         updateCouple,
         updateReception,
+        updateSections,
+        addEveningItem,
+        updateEveningItem,
+        deleteEveningItem,
+        updateTriviaQuestions,
         addEvent,
         updateEvent,
         deleteEvent,
@@ -558,6 +722,7 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         syncMasterToKankotriPages,
         applyReceptionBundle,
         buildReceptionJsonPayload,
+        syncFromGitHubRestApi,
         addRsvp,
         exportJson,
         importJson,
