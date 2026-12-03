@@ -1,0 +1,828 @@
+import React, { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowDown,
+  ArrowUp,
+  BadgeCheck,
+  CalendarDays,
+  Copy,
+  Download,
+  ExternalLink,
+  FileJson,
+  FilePlus2,
+  Heart,
+  Image as ImageIcon,
+  Layers,
+  MapPin,
+  Printer,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+  Type,
+  Upload,
+  Users,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
+import { baseGujaratiStyle } from '../data/defaultInvitation';
+import { useInvitationStore } from '../store/useInvitationStore';
+import type {
+  BlockType,
+  BorderStyle,
+  KankotriBlock,
+  KankotriPage,
+  PageBackground,
+  PaperFormat,
+} from '../types/invitation';
+import { exportKankotriPdf } from '../utils/pdfExport';
+import { BlockEditorPanel } from '../components/kankotri/BlockEditorPanel';
+import { KankotriPageRenderer, PAPER_DIMENSIONS } from '../components/kankotri/KankotriPageRenderer';
+import { MasterWeddingEditor } from '../components/kankotri/MasterWeddingEditor';
+
+export const KankotriStudioPage: React.FC = () => {
+  const {
+    data,
+    setPaperFormat,
+    addPage,
+    duplicatePage,
+    updatePage,
+    deletePage,
+    reorderPage,
+    addBlock,
+    updateBlock,
+    deleteBlock,
+    duplicateBlock,
+    bringBlockLayer,
+    exportJson,
+    importJson,
+    resetAll,
+  } = useInvitationStore();
+
+  const [activePageId, setActivePageId] = useState<string>(data.pages[0]?.id || '');
+  const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
+  const [rightTab, setRightTab] = useState<'element' | 'master'>('element');
+  const [zoom, setZoom] = useState<number>(0.85);
+  const [showGuides, setShowGuides] = useState<boolean>(true);
+  const [exportStatus, setExportStatus] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const exportPageRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  const activePage = data.pages.find((p) => p.id === activePageId) || data.pages[0];
+  const selectedBlock = activePage?.blocks.find((b) => b.id === selectedBlockId) || null;
+
+  const notify = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2800);
+  };
+
+  const handleAddNewPage = (preset: 'blank' | 'tahuko' | 'photo') => {
+    const id = `page-${Date.now()}`;
+    const num = data.pages.length + 1;
+    let newPage: KankotriPage;
+
+    if (preset === 'tahuko') {
+      newPage = {
+        id,
+        title: `${num}. વિશેષ ટહુકો (Special Note)`,
+        background: 'parchment',
+        borderStyle: 'bandhani-corners',
+        blocks: [
+          {
+            id: `blk-${Date.now()}-1`,
+            type: 'motif',
+            label: 'મંગળ કળશ',
+            x: 34,
+            y: 10,
+            width: 32,
+            zIndex: 2,
+            motifKind: 'kalash-swastik',
+            motifSize: 72,
+            style: baseGujaratiStyle({ color: '#8A1C39' }),
+          },
+          {
+            id: `blk-${Date.now()}-2`,
+            type: 'text',
+            label: 'વિશેષ નિમંત્રણ',
+            x: 10,
+            y: 30,
+            width: 80,
+            zIndex: 2,
+            text: '॥ સ્નેહ નિમંત્રણ ॥',
+            subText: 'અમારા આંગણે આવનાર આ પાવન પ્રસંગે આપશ્રીની ઉપસ્થિતિ અમારા ઉત્સાહમાં વધારો કરશે.',
+            style: baseGujaratiStyle({ fontSize: 18, color: '#4A0E17', fontWeight: '700' }),
+          },
+        ],
+      };
+    } else if (preset === 'photo') {
+      newPage = {
+        id,
+        title: `${num}. શુભ છબી / QR (Photo / QR)`,
+        background: 'ivory',
+        borderStyle: 'mandala-frame',
+        blocks: [
+          {
+            id: `blk-${Date.now()}-1`,
+            type: 'text',
+            label: 'શીર્ષક',
+            x: 15,
+            y: 12,
+            width: 70,
+            zIndex: 2,
+            text: 'શુભ સ્થળ નકશો / સ્મૃતિ છબી',
+            style: baseGujaratiStyle({ fontSize: 20, color: '#6B111F', fontWeight: '700' }),
+          },
+          {
+            id: `blk-${Date.now()}-2`,
+            type: 'image',
+            label: 'Uploaded Image / QR',
+            x: 20,
+            y: 28,
+            width: 60,
+            zIndex: 2,
+            style: baseGujaratiStyle({ borderColor: '#D4AF37', padding: 12 }),
+          },
+        ],
+      };
+    } else {
+      newPage = {
+        id,
+        title: `${num}. નવું પાનું (Custom Page)`,
+        background: 'parchment',
+        borderStyle: 'double-zari',
+        blocks: [
+          {
+            id: `blk-${Date.now()}-1`,
+            type: 'mantra',
+            label: 'શ્રી ગણેશાય નમઃ',
+            x: 15,
+            y: 12,
+            width: 70,
+            zIndex: 2,
+            text: '॥ શ્રી ગણેશાય નમઃ ॥',
+            style: baseGujaratiStyle({ fontSize: 18, color: '#6B111F', fontWeight: '700' }),
+          },
+        ],
+      };
+    }
+
+    addPage(newPage);
+    setActivePageId(id);
+    setSelectedBlockId(null);
+    notify('Added new Kankotri page');
+  };
+
+  const handleAddBlock = (type: BlockType) => {
+    if (!activePage) return;
+    const isDarkPage = activePage.background === 'maroon';
+    const textColor = isDarkPage ? '#F6E3A8' : '#3B0B14';
+    const maxZ = Math.max(...activePage.blocks.map((b) => b.zIndex), 1) + 1;
+    const id = `blk-${Date.now()}`;
+
+    let newBlock: KankotriBlock;
+
+    switch (type) {
+      case 'mantra':
+        newBlock = {
+          id,
+          type,
+          label: 'મંત્ર (Mantra)',
+          x: 15,
+          y: 10,
+          width: 70,
+          zIndex: maxZ,
+          text: '॥ શ્રી ગણેશાય નમઃ ॥',
+          subText: 'સર્વે ભવન્તુ સુખિનઃ',
+          style: baseGujaratiStyle({ fontSize: 17, color: textColor, fontWeight: '700' }),
+        };
+        break;
+      case 'motif':
+        newBlock = {
+          id,
+          type,
+          label: 'શુભ પ્રતીક (Motif)',
+          x: 34,
+          y: 28,
+          width: 32,
+          zIndex: maxZ,
+          motifKind: 'kalash-swastik',
+          motifSize: 72,
+          style: baseGujaratiStyle({ color: isDarkPage ? '#E8B948' : '#8A1C39' }),
+        };
+        break;
+      case 'couple':
+        newBlock = {
+          id,
+          type,
+          label: 'વર-કન્યા (Couple)',
+          x: 10,
+          y: 38,
+          width: 80,
+          zIndex: maxZ,
+          groomLine: `${data.couple.groomPrefixGu} ${data.couple.groomNameGu}`,
+          groomParentsLine: data.couple.groomParentsGu,
+          connectorLine: 'સંગે',
+          brideLine: `${data.couple.bridePrefixGu} ${data.couple.brideNameGu}`,
+          brideParentsLine: data.couple.brideParentsGu,
+          style: baseGujaratiStyle({ fontSize: 20, color: textColor, fontWeight: '700' }),
+        };
+        break;
+      case 'events':
+        newBlock = {
+          id,
+          type,
+          label: 'માંગલિક પ્રસંગો (Events)',
+          x: 8,
+          y: 20,
+          width: 84,
+          zIndex: maxZ,
+          eventsHeading: '॥ માંગલિક પ્રસંગો ॥',
+          columns: 1,
+          style: baseGujaratiStyle({
+            fontSize: 13,
+            color: textColor,
+            backgroundColor: isDarkPage ? 'rgba(43,6,12,0.65)' : 'rgba(255,252,244,0.85)',
+            borderColor: '#D4AF37',
+            padding: 12,
+          }),
+        };
+        break;
+      case 'family':
+        newBlock = {
+          id,
+          type,
+          label: 'નિમંત્રક / ટહુકો',
+          x: 10,
+          y: 50,
+          width: 80,
+          zIndex: maxZ,
+          familyHeading: '॥ નિમંત્રક અને ટહુકો ॥',
+          familyGroups: [
+            {
+              id: `fg-${Date.now()}`,
+              title: 'નિમંત્રક',
+              lines: ['શ્રી ... તથા સમસ્ત પરિવાર', 'મો. +91 98250 00000'],
+            },
+          ],
+          style: baseGujaratiStyle({
+            fontSize: 13,
+            color: textColor,
+            borderColor: '#D4AF37',
+            padding: 10,
+          }),
+        };
+        break;
+      case 'venue':
+        newBlock = {
+          id,
+          type,
+          label: 'શુભ સ્થળ (Venue)',
+          x: 10,
+          y: 62,
+          width: 80,
+          zIndex: maxZ,
+          venueHeading: '॥ શુભ સ્થળ ॥',
+          venueName: 'ધી ઇમ્પીરિયલ રજવાડી બાગ',
+          venueAddress: 'સિંધુ ભવન રોડ, અમદાવાદ',
+          venueDateTime: '૧૪ ફેબ્રુઆરી ૨૦૨૭ • સાંજે ૭:૩૦ કલાકે',
+          style: baseGujaratiStyle({
+            fontSize: 13,
+            color: textColor,
+            borderColor: '#D4AF37',
+            padding: 10,
+          }),
+        };
+        break;
+      case 'badge':
+        newBlock = {
+          id,
+          type,
+          label: 'તારીખ મુદ્રા (Seal)',
+          x: 27,
+          y: 74,
+          width: 46,
+          zIndex: maxZ,
+          badgeTop: 'શુભ તારીખ',
+          badgeMain: '૧૪ ફેબ્રુઆરી, ૨૦૨૭',
+          badgeBottom: 'અમદાવાદ',
+          style: baseGujaratiStyle({
+            fontSize: 13,
+            color: isDarkPage ? '#F6E3A8' : '#6B111F',
+            backgroundColor: isDarkPage ? 'rgba(43,6,12,0.75)' : 'rgba(212,175,55,0.14)',
+            borderColor: '#D4AF37',
+            borderRadius: 999,
+            padding: 10,
+          }),
+        };
+        break;
+      case 'image':
+        newBlock = {
+          id,
+          type,
+          label: 'છબી / QR (Image)',
+          x: 28,
+          y: 35,
+          width: 44,
+          zIndex: maxZ,
+          style: baseGujaratiStyle({ color: textColor, borderColor: '#D4AF37', padding: 8 }),
+        };
+        break;
+      case 'text':
+      default:
+        newBlock = {
+          id,
+          type: 'text',
+          label: 'ગુજરાતી લખાણ (Text)',
+          x: 14,
+          y: 44,
+          width: 72,
+          zIndex: maxZ,
+          text: 'સ્નેહભર્યું આમંત્રણ',
+          subText: 'આપશ્રીની સપરિવાર ઉપસ્થિતિ અમારા આનંદમાં અભિવૃદ્ધિ કરશે.',
+          style: baseGujaratiStyle({ fontSize: 16, color: textColor, fontWeight: '600' }),
+        };
+        break;
+    }
+
+    addBlock(activePage.id, newBlock);
+    setSelectedBlockId(id);
+    setRightTab('element');
+    notify(`Added ${newBlock.label}`);
+  };
+
+  const handleDownloadPdf = async () => {
+    try {
+      const elements = data.pages
+        .map((p) => exportPageRefs.current[p.id])
+        .filter((el): el is HTMLDivElement => Boolean(el));
+
+      setExportStatus('Preparing Gujarati fonts...');
+      await exportKankotriPdf(
+        elements,
+        data.paperFormat,
+        `Gujarati-Kankotri-${data.couple.groomFirstEn}-${data.couple.brideFirstEn}.pdf`,
+        (cur, total) => setExportStatus(`Rendering page ${cur} of ${total}...`),
+      );
+      setExportStatus(null);
+      notify('Gujarati Kankotri PDF downloaded!');
+    } catch (err) {
+      setExportStatus(null);
+      notify(err instanceof Error ? err.message : 'PDF generation failed');
+    }
+  };
+
+  const handleExportJson = () => {
+    const blob = new Blob([exportJson()], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'kankotri-project.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    notify('Exported Kankotri JSON backup');
+  };
+
+  const handleImportJson = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        const res = importJson(reader.result);
+        notify(res.ok ? 'Imported Kankotri JSON!' : res.error || 'Import failed');
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col bg-maroon-950 text-ivory-100 lg:h-screen lg:overflow-hidden">
+      {/* Top Studio Header */}
+      <header className="no-print sticky top-0 z-40 flex flex-wrap items-center justify-between gap-3 border-b border-gold-500/25 bg-maroon-950/95 px-4 py-2.5 backdrop-blur-md">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-gold-400/50 bg-gradient-to-br from-maroon-800 to-maroon-950 font-gujaratiSerif text-lg font-bold text-gold-300 shadow">
+            શ્રી
+          </div>
+          <div>
+            <h1 className="font-display text-sm font-bold tracking-wide text-gold-200 sm:text-base">
+              Gujarati Kankotri PDF Studio
+            </h1>
+            <p className="text-[11px] text-ivory-200/70">
+              Add, Edit, Delete &amp; Drag anywhere • Live syncs with{' '}
+              <code className="text-gold-300">/</code>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Paper Format */}
+          <select
+            value={data.paperFormat}
+            onChange={(e) => setPaperFormat(e.target.value as PaperFormat)}
+            className="rounded-lg border border-gold-500/30 bg-maroon-900 px-2.5 py-1.5 text-xs text-ivory-100"
+          >
+            {Object.entries(PAPER_DIMENSIONS).map(([key, info]) => (
+              <option key={key} value={key}>
+                {info.label}
+              </option>
+            ))}
+          </select>
+
+          {/* Zoom */}
+          <div className="flex items-center rounded-lg border border-gold-500/30 bg-maroon-900">
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.max(0.55, Number((z - 0.1).toFixed(2))))}
+              className="p-1.5 text-ivory-200 hover:text-gold-200"
+              title="Zoom Out"
+            >
+              <ZoomOut className="h-3.5 w-3.5" />
+            </button>
+            <span className="px-2 text-xs font-medium text-gold-200">{Math.round(zoom * 100)}%</span>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(1.25, Number((z + 0.1).toFixed(2))))}
+              className="p-1.5 text-ivory-200 hover:text-gold-200"
+              title="Zoom In"
+            >
+              <ZoomIn className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleExportJson}
+            title="Export JSON Backup"
+            className="rounded-lg border border-gold-500/30 bg-maroon-900 p-2 text-xs text-ivory-200 hover:border-gold-400 hover:text-gold-200"
+          >
+            <FileJson className="h-4 w-4" />
+          </button>
+          <label
+            title="Import JSON Backup"
+            className="cursor-pointer rounded-lg border border-gold-500/30 bg-maroon-900 p-2 text-xs text-ivory-200 hover:border-gold-400 hover:text-gold-200"
+          >
+            <Upload className="h-4 w-4" />
+            <input type="file" accept="application/json" onChange={handleImportJson} className="hidden" />
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              if (window.confirm('Reset all Kankotri pages and Reception details to defaults?')) {
+                resetAll();
+                setSelectedBlockId(null);
+                notify('Reset to sample Gujarati Kankotri');
+              }
+            }}
+            title="Reset to Defaults"
+            className="rounded-lg border border-gold-500/30 bg-maroon-900 p-2 text-xs text-ivory-200 hover:border-rose-400 hover:text-rose-200"
+          >
+            <RotateCcw className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="hidden items-center gap-1.5 rounded-lg border border-gold-400/40 bg-maroon-900 px-3 py-1.5 text-xs font-medium text-gold-200 hover:bg-maroon-800 sm:flex"
+          >
+            <Printer className="h-3.5 w-3.5" /> Print
+          </button>
+
+          <button
+            type="button"
+            disabled={Boolean(exportStatus)}
+            onClick={handleDownloadPdf}
+            className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-gold-500 via-gold-400 to-gold-500 px-3.5 py-1.5 text-xs font-bold text-maroon-950 shadow-lg shadow-gold-500/20 transition hover:brightness-110 disabled:opacity-60"
+          >
+            <Download className="h-3.5 w-3.5" />
+            {exportStatus || 'Download Gujarati PDF'}
+          </button>
+
+          <Link
+            to="/"
+            className="flex items-center gap-1.5 rounded-lg border border-gold-400/50 bg-maroon-800/80 px-3 py-1.5 text-xs font-semibold text-gold-100 transition hover:bg-maroon-700"
+          >
+            <span>3D Reception Site</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      </header>
+
+      {/* Main 3-Pane Workspace */}
+      <div className="no-print grid flex-1 grid-cols-1 lg:min-h-0 lg:grid-cols-[250px_minmax(0,1fr)_310px] lg:overflow-hidden xl:grid-cols-[280px_minmax(0,1fr)_340px]">
+        {/* LEFT SIDEBAR: Pages + Frame + Add Elements */}
+        <aside className="flex flex-col gap-4 border-b border-gold-500/20 bg-maroon-950/80 p-3.5 lg:min-h-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+          {/* Pages Manager */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-gold-300">
+                <Layers className="h-3.5 w-3.5" /> Kankotri Pages ({data.pages.length})
+              </span>
+              <button
+                type="button"
+                onClick={() => handleAddNewPage('blank')}
+                className="flex items-center gap-1 rounded bg-gold-500/20 px-2 py-1 text-[11px] font-semibold text-gold-200 hover:bg-gold-500/35"
+              >
+                <FilePlus2 className="h-3 w-3" /> Add Page
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              {data.pages.map((p, idx) => {
+                const isActive = p.id === activePage?.id;
+                return (
+                  <div
+                    key={p.id}
+                    onClick={() => {
+                      setActivePageId(p.id);
+                      setSelectedBlockId(null);
+                    }}
+                    className={`group flex cursor-pointer items-center justify-between rounded-lg border px-2.5 py-2 text-xs transition ${
+                      isActive
+                        ? 'border-gold-400 bg-maroon-800/80 text-gold-100 shadow'
+                        : 'border-gold-500/15 bg-maroon-900/35 text-ivory-200/80 hover:border-gold-500/40'
+                    }`}
+                  >
+                    <span className="truncate font-gujaratiSerif font-medium">
+                      {idx + 1}. {p.title.replace(/^[૧૨૩૪૫૬૭૮૯૦\d]+\.\s*/, '')}
+                    </span>
+                    <div className="ml-1 flex items-center gap-0.5 opacity-80 group-hover:opacity-100">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          reorderPage(p.id, 'up');
+                        }}
+                        className="rounded p-1 hover:bg-maroon-950"
+                        title="Move Up"
+                      >
+                        <ArrowUp className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          reorderPage(p.id, 'down');
+                        }}
+                        className="rounded p-1 hover:bg-maroon-950"
+                        title="Move Down"
+                      >
+                        <ArrowDown className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          duplicatePage(p.id);
+                          notify('Duplicated page');
+                        }}
+                        className="rounded p-1 hover:bg-maroon-950"
+                        title="Duplicate Page"
+                      >
+                        <Copy className="h-3 w-3" />
+                      </button>
+                      {data.pages.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            deletePage(p.id);
+                            if (isActive && data.pages[0]) setActivePageId(data.pages[0].id);
+                            notify('Deleted page');
+                          }}
+                          className="rounded p-1 text-rose-300 hover:bg-rose-950"
+                          title="Delete Page"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex gap-1.5 pt-0.5">
+              <button
+                type="button"
+                onClick={() => handleAddNewPage('tahuko')}
+                className="flex-1 rounded border border-gold-500/25 bg-maroon-900/50 py-1 text-[10px] text-gold-200 hover:border-gold-400"
+              >
+                + ટહુકો Page
+              </button>
+              <button
+                type="button"
+                onClick={() => handleAddNewPage('photo')}
+                className="flex-1 rounded border border-gold-500/25 bg-maroon-900/50 py-1 text-[10px] text-gold-200 hover:border-gold-400"
+              >
+                + Photo/QR Page
+              </button>
+            </div>
+          </div>
+
+          {/* Active Page Theme & Border */}
+          {activePage && (
+            <div className="space-y-2 rounded-xl border border-gold-500/20 bg-maroon-900/35 p-3 text-xs">
+              <div className="font-semibold text-gold-300">Page Theme & Border</div>
+              <input
+                type="text"
+                value={activePage.title}
+                onChange={(e) => updatePage(activePage.id, { title: e.target.value })}
+                className="w-full rounded border border-gold-500/25 bg-maroon-950 px-2 py-1 font-gujaratiSerif text-xs text-ivory-100"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <label className="space-y-1">
+                  <span className="text-[10px] text-ivory-200/70">Paper Tone</span>
+                  <select
+                    value={activePage.background}
+                    onChange={(e) =>
+                      updatePage(activePage.id, { background: e.target.value as PageBackground })
+                    }
+                    className="w-full rounded border border-gold-500/25 bg-maroon-950 px-1.5 py-1 text-[11px] text-ivory-100"
+                  >
+                    <option value="maroon">Royal Maroon</option>
+                    <option value="parchment">Cream Parchment</option>
+                    <option value="ivory">Ivory Silk</option>
+                    <option value="gold-wash">Antique Gold</option>
+                  </select>
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[10px] text-ivory-200/70">Ornate Border</span>
+                  <select
+                    value={activePage.borderStyle}
+                    onChange={(e) =>
+                      updatePage(activePage.id, { borderStyle: e.target.value as BorderStyle })
+                    }
+                    className="w-full rounded border border-gold-500/25 bg-maroon-950 px-1.5 py-1 text-[11px] text-ivory-100"
+                  >
+                    <option value="rajwadi-arch">Rajwadi Arch</option>
+                    <option value="mandala-frame">Mandala Frame</option>
+                    <option value="bandhani-corners">Bandhani Corners</option>
+                    <option value="double-zari">Double Zari</option>
+                    <option value="minimal">Minimal</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+          )}
+
+          {/* Add Elements Palette */}
+          <div className="space-y-2 rounded-xl border border-gold-500/20 bg-maroon-900/35 p-3">
+            <div className="text-xs font-semibold text-gold-300">+ Add Element to Page</div>
+            <p className="text-[10px] text-ivory-200/65">
+              Click to add any block, then drag it anywhere on the page.
+            </p>
+            <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+              {[
+                { type: 'mantra' as const, label: 'Mantra / શ્લોક', icon: Sparkles },
+                { type: 'motif' as const, label: 'Ganesh / Motif', icon: Sparkles },
+                { type: 'couple' as const, label: 'Couple / વર-કન્યા', icon: Heart },
+                { type: 'text' as const, label: 'Gujarati Text', icon: Type },
+                { type: 'events' as const, label: 'Events / પ્રસંગો', icon: CalendarDays },
+                { type: 'family' as const, label: 'Family / ટહુકો', icon: Users },
+                { type: 'venue' as const, label: 'Venue / સ્થળ', icon: MapPin },
+                { type: 'badge' as const, label: 'Date Seal / મુદ્રા', icon: BadgeCheck },
+                { type: 'image' as const, label: 'Photo / QR Code', icon: ImageIcon },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.type}
+                    type="button"
+                    onClick={() => handleAddBlock(item.type)}
+                    className="flex items-center gap-1.5 rounded-lg border border-gold-500/20 bg-maroon-950/70 px-2 py-1.5 text-left text-ivory-100 transition hover:border-gold-400 hover:bg-maroon-800/70"
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0 text-gold-400" />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </aside>
+
+        {/* CENTER WORKSPACE: Interactive Kankotri Canvas */}
+        <main className="relative flex flex-col items-center overflow-auto bg-bandhani bg-maroon-950 p-4 sm:p-8 lg:min-h-0">
+          <div className="mb-3 flex flex-wrap items-center justify-center gap-3 rounded-full border border-gold-500/25 bg-maroon-900/70 px-4 py-1.5 text-xs backdrop-blur">
+            <span className="font-gujaratiSerif font-semibold text-gold-200">{activePage?.title}</span>
+            <span className="text-ivory-200/40">|</span>
+            <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-ivory-200/80">
+              <input
+                type="checkbox"
+                checked={showGuides}
+                onChange={(e) => setShowGuides(e.target.checked)}
+                className="accent-gold-400"
+              />
+              Snap Guides
+            </label>
+            <span className="text-ivory-200/40">|</span>
+            <span className="text-[11px] text-ivory-200/70">Drag blocks to position • Right edge to resize</span>
+          </div>
+
+          {activePage && (
+            <KankotriPageRenderer
+              page={activePage}
+              events={data.events}
+              paperFormat={data.paperFormat}
+              scale={zoom}
+              interactive={true}
+              showGuides={showGuides}
+              selectedBlockId={selectedBlockId}
+              onSelectBlock={(id) => {
+                setSelectedBlockId(id);
+                if (id) setRightTab('element');
+              }}
+              onMoveBlock={(blockId, x, y) => updateBlock(activePage.id, blockId, { x, y })}
+              onResizeBlock={(blockId, width) => updateBlock(activePage.id, blockId, { width })}
+            />
+          )}
+        </main>
+
+        {/* RIGHT SIDEBAR: Block Editor OR Master Wedding Data */}
+        <aside className="flex flex-col border-t border-gold-500/20 bg-maroon-950/90 lg:min-h-0 lg:overflow-hidden lg:border-t-0 lg:border-l">
+          <div className="grid shrink-0 grid-cols-2 border-b border-gold-500/20 p-2">
+            <button
+              type="button"
+              onClick={() => setRightTab('element')}
+              className={`rounded-lg py-2 text-xs font-semibold transition ${
+                rightTab === 'element'
+                  ? 'bg-gold-500 text-maroon-950 shadow'
+                  : 'text-ivory-200/75 hover:text-gold-200'
+              }`}
+            >
+              Place & Edit Block
+            </button>
+            <button
+              type="button"
+              onClick={() => setRightTab('master')}
+              className={`rounded-lg py-2 text-xs font-semibold transition ${
+                rightTab === 'master'
+                  ? 'bg-gold-500 text-maroon-950 shadow'
+                  : 'text-ivory-200/75 hover:text-gold-200'
+              }`}
+            >
+              Master Data & Events
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-3.5">
+            {rightTab === 'element' && activePage ? (
+              <BlockEditorPanel
+                page={activePage}
+                block={selectedBlock}
+                events={data.events}
+                onSelectBlock={setSelectedBlockId}
+                onUpdateBlock={(patch) =>
+                  selectedBlock && updateBlock(activePage.id, selectedBlock.id, patch)
+                }
+                onDeleteBlock={() => {
+                  if (!selectedBlock) return;
+                  deleteBlock(activePage.id, selectedBlock.id);
+                  setSelectedBlockId(null);
+                  notify('Deleted element from page');
+                }}
+                onDuplicateBlock={() => {
+                  if (!selectedBlock) return;
+                  duplicateBlock(activePage.id, selectedBlock.id);
+                  notify('Duplicated element');
+                }}
+                onBringLayer={(dir) => {
+                  if (!selectedBlock) return;
+                  bringBlockLayer(activePage.id, selectedBlock.id, dir);
+                }}
+              />
+            ) : (
+              <MasterWeddingEditor onSynced={() => notify('Synced Couple & Venue onto Kankotri pages')} />
+            )}
+          </div>
+        </aside>
+      </div>
+
+      {/* Off-screen clean render pages for multi-page PDF Export AND Print */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -left-[99999px] top-0 print:static print:left-0"
+      >
+        {data.pages.map((page) => (
+          <KankotriPageRenderer
+            key={page.id}
+            page={page}
+            events={data.events}
+            paperFormat={data.paperFormat}
+            scale={1}
+            interactive={false}
+            innerRef={(el) => {
+              exportPageRefs.current[page.id] = el;
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Toast Notification */}
+      {toast && (
+        <div className="no-print fixed bottom-5 right-5 z-50 rounded-xl border border-gold-400/60 bg-maroon-900/95 px-4 py-2.5 text-xs font-semibold text-gold-200 shadow-2xl backdrop-blur">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+};

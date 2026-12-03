@@ -1,0 +1,527 @@
+import React, { useRef, useState } from 'react';
+import type { KankotriBlock, KankotriPage, PaperFormat, WeddingEvent } from '../../types/invitation';
+import { getPageBackgroundClasses, GujaratiMotifSvg, PageBorderOverlay } from './GujaratiMotifs';
+
+export const PAPER_DIMENSIONS: Record<
+  PaperFormat,
+  { widthPx: number; heightPx: number; pdfWidthMm: number; pdfHeightMm: number; label: string }
+> = {
+  a5: { widthPx: 560, heightPx: 794, pdfWidthMm: 148, pdfHeightMm: 210, label: 'A5 Portrait (148×210 mm)' },
+  '5x7': { widthPx: 560, heightPx: 784, pdfWidthMm: 127, pdfHeightMm: 177.8, label: '5×7 Royal Card' },
+  a4: { widthPx: 560, heightPx: 792, pdfWidthMm: 210, pdfHeightMm: 297, label: 'A4 Portrait (210×297 mm)' },
+};
+
+interface Props {
+  page: KankotriPage;
+  events: WeddingEvent[];
+  paperFormat: PaperFormat;
+  scale?: number;
+  interactive?: boolean;
+  showGuides?: boolean;
+  selectedBlockId?: string | null;
+  onSelectBlock?: (blockId: string | null) => void;
+  onMoveBlock?: (blockId: string, x: number, y: number) => void;
+  onResizeBlock?: (blockId: string, width: number) => void;
+  innerRef?: React.Ref<HTMLDivElement>;
+}
+
+export const KankotriPageRenderer: React.FC<Props> = ({
+  page,
+  events,
+  paperFormat,
+  scale = 1,
+  interactive = false,
+  showGuides = true,
+  selectedBlockId = null,
+  onSelectBlock,
+  onMoveBlock,
+  onResizeBlock,
+  innerRef,
+}) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const { widthPx, heightPx } = PAPER_DIMENSIONS[paperFormat];
+  const { bgStyle, accentHex, isDark } = getPageBackgroundClasses(page.background);
+
+  const [snapGuideX, setSnapGuideX] = useState<number | null>(null);
+  const [snapGuideY, setSnapGuideY] = useState<number | null>(null);
+
+  const setRefs = (el: HTMLDivElement | null) => {
+    containerRef.current = el;
+    if (typeof innerRef === 'function') {
+      innerRef(el);
+    } else if (innerRef && 'current' in innerRef) {
+      (innerRef as React.MutableRefObject<HTMLDivElement | null>).current = el;
+    }
+  };
+
+  const handleDragStart = (e: React.PointerEvent, block: KankotriBlock) => {
+    if (!interactive || !onMoveBlock) return;
+    e.stopPropagation();
+    onSelectBlock?.(block.id);
+
+    const el = containerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const origX = block.x;
+    const origY = block.y;
+
+    const onMove = (ev: PointerEvent) => {
+      const dxPct = ((ev.clientX - startX) / rect.width) * 100;
+      const dyPct = ((ev.clientY - startY) / rect.height) * 100;
+      let nextX = Math.max(2, Math.min(98 - block.width, origX + dxPct));
+      let nextY = Math.max(2, Math.min(94, origY + dyPct));
+
+      if (showGuides) {
+        const centerX = nextX + block.width / 2;
+        if (Math.abs(centerX - 50) < 1.8) {
+          nextX = 50 - block.width / 2;
+          setSnapGuideX(50);
+        } else {
+          setSnapGuideX(null);
+        }
+        if (Math.abs(nextY - 50) < 1.6) {
+          nextY = 50;
+          setSnapGuideY(50);
+        } else {
+          setSnapGuideY(null);
+        }
+      }
+
+      onMoveBlock(block.id, Number(nextX.toFixed(1)), Number(nextY.toFixed(1)));
+    };
+
+    const onUp = () => {
+      setSnapGuideX(null);
+      setSnapGuideY(null);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
+
+  const handleResizeStart = (e: React.PointerEvent, block: KankotriBlock) => {
+    if (!interactive || !onResizeBlock) return;
+    e.stopPropagation();
+    const el = containerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const startX = e.clientX;
+    const origW = block.width;
+
+    const onMove = (ev: PointerEvent) => {
+      const dxPct = ((ev.clientX - startX) / rect.width) * 100;
+      const nextW = Math.max(14, Math.min(96 - block.x, origW + dxPct));
+      onResizeBlock(block.id, Number(nextW.toFixed(1)));
+    };
+
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
+
+  const renderBlockContent = (block: KankotriBlock) => {
+    const s = block.style;
+    const commonTextStyle: React.CSSProperties = {
+      fontFamily: `"${s.fontFamily}", "Noto Sans Gujarati", serif`,
+      fontSize: `${s.fontSize}px`,
+      color: s.color,
+      textAlign: s.textAlign,
+      fontWeight: s.fontWeight,
+      lineHeight: s.lineHeight,
+    };
+
+    switch (block.type) {
+      case 'mantra':
+        return (
+          <div style={commonTextStyle}>
+            <div className="tracking-wide">{block.text}</div>
+            {block.subText && (
+              <div
+                style={{
+                  fontSize: `${Math.max(10, Math.round(s.fontSize * 0.68))}px`,
+                  opacity: 0.9,
+                  marginTop: 4,
+                  fontWeight: 500,
+                }}
+              >
+                {block.subText}
+              </div>
+            )}
+          </div>
+        );
+
+      case 'motif':
+        return (
+          <div className="flex items-center justify-center">
+            <GujaratiMotifSvg
+              kind={block.motifKind || 'ganesha'}
+              color={s.color || accentHex}
+              size={block.motifSize || 72}
+            />
+          </div>
+        );
+
+      case 'couple':
+        return (
+          <div style={commonTextStyle}>
+            <div style={{ fontSize: `${s.fontSize}px`, fontWeight: 700 }}>{block.groomLine}</div>
+            {block.groomParentsLine && (
+              <div
+                style={{
+                  fontSize: `${Math.max(10, Math.round(s.fontSize * 0.56))}px`,
+                  fontWeight: 500,
+                  opacity: 0.9,
+                  marginTop: 2,
+                }}
+              >
+                {block.groomParentsLine}
+              </div>
+            )}
+            {block.connectorLine && (
+              <div
+                style={{
+                  fontSize: `${Math.max(11, Math.round(s.fontSize * 0.62))}px`,
+                  color: isDark ? '#E8B948' : '#92691B',
+                  fontWeight: 600,
+                  margin: '6px 0',
+                }}
+              >
+                — {block.connectorLine} —
+              </div>
+            )}
+            <div style={{ fontSize: `${s.fontSize}px`, fontWeight: 700 }}>{block.brideLine}</div>
+            {block.brideParentsLine && (
+              <div
+                style={{
+                  fontSize: `${Math.max(10, Math.round(s.fontSize * 0.56))}px`,
+                  fontWeight: 500,
+                  opacity: 0.9,
+                  marginTop: 2,
+                }}
+              >
+                {block.brideParentsLine}
+              </div>
+            )}
+          </div>
+        );
+
+      case 'text':
+        return (
+          <div style={commonTextStyle} className="whitespace-pre-line">
+            {block.text && <div>{block.text}</div>}
+            {block.subText && (
+              <div
+                style={{
+                  fontSize: `${Math.max(11, Math.round(s.fontSize * 0.65))}px`,
+                  fontWeight: 500,
+                  marginTop: block.text ? 6 : 0,
+                  opacity: 0.92,
+                }}
+              >
+                {block.subText}
+              </div>
+            )}
+          </div>
+        );
+
+      case 'events': {
+        const list =
+          block.eventIds && block.eventIds.length > 0
+            ? events.filter((ev) => block.eventIds!.includes(ev.id))
+            : events;
+        return (
+          <div style={commonTextStyle}>
+            {block.eventsHeading && (
+              <div
+                style={{
+                  fontSize: `${Math.round(s.fontSize * 1.3)}px`,
+                  fontWeight: 700,
+                  color: isDark ? '#F6E3A8' : '#6B111F',
+                  marginBottom: 10,
+                }}
+              >
+                {block.eventsHeading}
+              </div>
+            )}
+            <div
+              className={
+                block.columns === 2 ? 'grid grid-cols-2 gap-2.5 text-left' : 'flex flex-col gap-2.5'
+              }
+            >
+              {list.map((ev) => (
+                <div
+                  key={ev.id}
+                  style={{
+                    borderBottom: `1px dashed ${isDark ? 'rgba(212,175,55,0.35)' : 'rgba(146,105,27,0.35)'}`,
+                    paddingBottom: 6,
+                  }}
+                >
+                  <div
+                    style={{
+                      fontWeight: 700,
+                      fontSize: `${Math.round(s.fontSize * 1.04)}px`,
+                      color: ev.isReception ? (isDark ? '#F6E3A8' : '#8A1C39') : s.color,
+                    }}
+                  >
+                    {ev.isReception ? '★ ' : '✦ '}
+                    {ev.titleGu}
+                  </div>
+                  <div style={{ fontSize: `${Math.max(10, Math.round(s.fontSize * 0.85))}px`, opacity: 0.92 }}>
+                    {ev.dateGu} • {ev.timeGu}
+                  </div>
+                  <div style={{ fontSize: `${Math.max(10, Math.round(s.fontSize * 0.82))}px`, opacity: 0.82 }}>
+                    સ્થળ: {ev.venueGu}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      }
+
+      case 'family':
+        return (
+          <div style={commonTextStyle}>
+            {block.familyHeading && (
+              <div
+                style={{
+                  fontSize: `${Math.round(s.fontSize * 1.25)}px`,
+                  fontWeight: 700,
+                  color: isDark ? '#F6E3A8' : '#6B111F',
+                  marginBottom: 8,
+                }}
+              >
+                {block.familyHeading}
+              </div>
+            )}
+            <div className="flex flex-col gap-2.5">
+              {(block.familyGroups || []).map((grp) => (
+                <div key={grp.id}>
+                  <div
+                    style={{
+                      fontWeight: 700,
+                      fontSize: `${Math.round(s.fontSize * 0.98)}px`,
+                      color: isDark ? '#E8B948' : '#8A1C39',
+                      marginBottom: 2,
+                    }}
+                  >
+                    ❖ {grp.title} ❖
+                  </div>
+                  {grp.lines.map((line, idx) => (
+                    <div
+                      key={idx}
+                      style={{
+                        fontSize: `${Math.max(10, Math.round(s.fontSize * 0.88))}px`,
+                        opacity: 0.93,
+                      }}
+                    >
+                      {line}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'venue':
+        return (
+          <div style={commonTextStyle}>
+            {block.venueHeading && (
+              <div
+                style={{
+                  fontSize: `${Math.round(s.fontSize * 1.18)}px`,
+                  fontWeight: 700,
+                  color: isDark ? '#F6E3A8' : '#6B111F',
+                  marginBottom: 6,
+                }}
+              >
+                {block.venueHeading}
+              </div>
+            )}
+            {block.venueName && (
+              <div style={{ fontWeight: 700, fontSize: `${Math.round(s.fontSize * 1.08)}px` }}>
+                {block.venueName}
+              </div>
+            )}
+            {block.venueAddress && (
+              <div style={{ fontSize: `${Math.max(10, Math.round(s.fontSize * 0.88))}px`, marginTop: 2 }}>
+                {block.venueAddress}
+              </div>
+            )}
+            {block.venueDateTime && (
+              <div
+                style={{
+                  fontWeight: 600,
+                  fontSize: `${Math.max(10, Math.round(s.fontSize * 0.9))}px`,
+                  marginTop: 4,
+                  color: isDark ? '#F6E3A8' : '#8A1C39',
+                }}
+              >
+                {block.venueDateTime}
+              </div>
+            )}
+            {block.venueNote && (
+              <div style={{ fontSize: `${Math.max(10, Math.round(s.fontSize * 0.84))}px`, marginTop: 4, opacity: 0.85 }}>
+                {block.venueNote}
+              </div>
+            )}
+          </div>
+        );
+
+      case 'badge':
+        return (
+          <div style={commonTextStyle}>
+            {block.badgeTop && (
+              <div style={{ fontSize: `${Math.max(9, Math.round(s.fontSize * 0.78))}px`, opacity: 0.9 }}>
+                {block.badgeTop}
+              </div>
+            )}
+            {block.badgeMain && (
+              <div style={{ fontSize: `${Math.round(s.fontSize * 1.18)}px`, fontWeight: 700, margin: '2px 0' }}>
+                {block.badgeMain}
+              </div>
+            )}
+            {block.badgeBottom && (
+              <div style={{ fontSize: `${Math.max(9, Math.round(s.fontSize * 0.78))}px`, opacity: 0.88 }}>
+                {block.badgeBottom}
+              </div>
+            )}
+          </div>
+        );
+
+      case 'image':
+        return block.imageDataUrl ? (
+          <div className="flex justify-center">
+            <img
+              src={block.imageDataUrl}
+              alt={block.label}
+              className="max-h-44 w-auto rounded-lg object-contain"
+            />
+          </div>
+        ) : (
+          <div className="rounded border border-dashed border-gold-500/50 py-4 text-center text-xs opacity-70">
+            છબી ઉમેરો (Upload Image/QR)
+          </div>
+        );
+    }
+  };
+
+  return (
+    <div
+      style={{
+        width: widthPx * scale,
+        height: heightPx * scale,
+      }}
+      className="relative shrink-0 select-none"
+    >
+      <div
+        ref={setRefs}
+        onClick={() => interactive && onSelectBlock?.(null)}
+        style={{
+          width: widthPx,
+          height: heightPx,
+          transform: `scale(${scale})`,
+          transformOrigin: 'top left',
+          ...bgStyle,
+        }}
+        className="kankotri-print-page relative overflow-hidden rounded-md shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
+      >
+        {/* Subtle Bandhani dots overlay */}
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage: `radial-gradient(${accentHex}22 1px, transparent 1px)`,
+            backgroundSize: '22px 22px',
+          }}
+        />
+
+        {/* Ornate Page Frame */}
+        <PageBorderOverlay borderStyle={page.borderStyle} accentHex={accentHex} />
+
+        {/* Alignment Guides during drag */}
+        {interactive && showGuides && snapGuideX !== null && (
+          <div
+            className="pointer-events-none absolute top-0 bottom-0 z-50 w-px bg-amber-400/90"
+            style={{ left: `${snapGuideX}%` }}
+          />
+        )}
+        {interactive && showGuides && snapGuideY !== null && (
+          <div
+            className="pointer-events-none absolute left-0 right-0 z-50 h-px bg-amber-400/90"
+            style={{ top: `${snapGuideY}%` }}
+          />
+        )}
+
+        {/* Positioned Kankotri Blocks */}
+        {[...page.blocks]
+          .sort((a, b) => a.zIndex - b.zIndex)
+          .map((block) => {
+            const isSelected = interactive && selectedBlockId === block.id;
+            return (
+              <div
+                key={block.id}
+                onPointerDown={(e) => handleDragStart(e, block)}
+                onClick={(e) => {
+                  if (!interactive) return;
+                  e.stopPropagation();
+                  onSelectBlock?.(block.id);
+                }}
+                style={{
+                  position: 'absolute',
+                  left: `${block.x}%`,
+                  top: `${block.y}%`,
+                  width: `${block.width}%`,
+                  zIndex: block.zIndex,
+                  backgroundColor: block.style.backgroundColor,
+                  border:
+                    block.style.borderColor !== 'transparent'
+                      ? `1.5px solid ${block.style.borderColor}`
+                      : 'none',
+                  borderRadius: `${block.style.borderRadius}px`,
+                  padding: `${block.style.padding}px`,
+                  opacity: block.style.opacity,
+                  cursor: interactive ? 'grab' : 'default',
+                  outline: isSelected
+                    ? '2px dashed #f59e0b'
+                    : interactive
+                      ? '1px solid transparent'
+                      : 'none',
+                  outlineOffset: '3px',
+                }}
+                className={
+                  interactive
+                    ? 'group transition-shadow hover:outline hover:outline-1 hover:outline-amber-400/50'
+                    : ''
+                }
+              >
+                {renderBlockContent(block)}
+
+                {isSelected && (
+                  <>
+                    <div className="no-print pointer-events-none -top-5 left-0 absolute whitespace-nowrap rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-semibold text-maroon-950 shadow">
+                      {block.label} • {block.x}%, {block.y}%
+                    </div>
+                    {/* Width resize handle */}
+                    <div
+                      onPointerDown={(e) => handleResizeStart(e, block)}
+                      title="Drag horizontally to resize width"
+                      className="no-print absolute -right-2 top-1/2 h-5 w-3 -translate-y-1/2 cursor-ew-resize rounded-sm border border-maroon-950 bg-amber-400 shadow"
+                    />
+                  </>
+                )}
+              </div>
+            );
+          })}
+      </div>
+    </div>
+  );
+};

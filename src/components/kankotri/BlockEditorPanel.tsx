@@ -1,0 +1,764 @@
+import React from 'react';
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  ArrowDownToLine,
+  ArrowUpToLine,
+  Copy,
+  Layers,
+  Move,
+  Plus,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import type {
+  GujaratiFont,
+  KankotriBlock,
+  KankotriPage,
+  MotifKind,
+  WeddingEvent,
+} from '../../types/invitation';
+
+interface Props {
+  page: KankotriPage;
+  block: KankotriBlock | null;
+  events: WeddingEvent[];
+  onSelectBlock: (id: string | null) => void;
+  onUpdateBlock: (patch: Partial<KankotriBlock>) => void;
+  onDeleteBlock: () => void;
+  onDuplicateBlock: () => void;
+  onBringLayer: (dir: 'front' | 'back') => void;
+}
+
+const GUJARATI_QUICK_PHRASES = [
+  '॥ શ્રી ગણેશાય નમઃ ॥',
+  '॥ શ્રી કુળદેવી પ્રસન્ન ॥',
+  'શુભ વિવાહ કંકોત્રી',
+  'સપરિવાર સ્નેહભર્યું નિમંત્રણ',
+  'ટાહુકો: મામાના લગ્નમાં જરૂરથી પધારજો હોં!',
+];
+
+const COLOR_PRESETS = [
+  { label: 'Dark Maroon', value: '#3B0B14' },
+  { label: 'Royal Crimson', value: '#6B111F' },
+  { label: 'Antique Gold', value: '#D4AF37' },
+  { label: 'Bright Gold', value: '#F6E3A8' },
+  { label: 'Ivory Cream', value: '#FDF8EE' },
+  { label: 'Bronze Ink', value: '#92691B' },
+];
+
+export const BlockEditorPanel: React.FC<Props> = ({
+  page,
+  block,
+  events,
+  onSelectBlock,
+  onUpdateBlock,
+  onDeleteBlock,
+  onDuplicateBlock,
+  onBringLayer,
+}) => {
+  if (!block) {
+    return (
+      <div className="space-y-4">
+        <div className="rounded-xl border border-gold-500/25 bg-maroon-900/50 p-4 text-sm text-ivory-200/90">
+          <p className="font-semibold text-gold-200">Where to Place What (સ્થાન અને ગોઠવણ)</p>
+          <p className="mt-1 text-xs leading-relaxed text-ivory-200/75">
+            Click any block on the Kankotri page to edit its Gujarati text, font, color, or drag it
+            freely anywhere on the card. You can also select a layer below:
+          </p>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-gold-300/80">
+            <span className="flex items-center gap-1.5">
+              <Layers className="h-3.5 w-3.5" /> Page Layers ({page.blocks.length})
+            </span>
+          </div>
+          {page.blocks.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-gold-500/30 p-3 text-center text-xs text-ivory-200/60">
+              No blocks on this page yet. Add elements from the left panel!
+            </p>
+          ) : (
+            <div className="space-y-1.5">
+              {[...page.blocks]
+                .sort((a, b) => b.zIndex - a.zIndex)
+                .map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => onSelectBlock(b.id)}
+                    className="flex w-full items-center justify-between rounded-lg border border-gold-500/20 bg-maroon-900/40 px-3 py-2 text-left text-xs text-ivory-100 transition hover:border-gold-400/60 hover:bg-maroon-800/50"
+                  >
+                    <span className="truncate font-medium">{b.label}</span>
+                    <span className="ml-2 shrink-0 text-[10px] text-gold-300/75">
+                      {b.x}%, {b.y}%
+                    </span>
+                  </button>
+                ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const updateStyle = (patch: Partial<KankotriBlock['style']>) => {
+    onUpdateBlock({ style: { ...block.style, ...patch } });
+  };
+
+  const snapCenterH = () => {
+    onUpdateBlock({ x: Number(((100 - block.width) / 2).toFixed(1)) });
+  };
+
+  const applyZone = (zone: 'top' | 'upper' | 'middle' | 'lower' | 'bottom' | 'left' | 'right') => {
+    switch (zone) {
+      case 'top':
+        onUpdateBlock({ x: 10, y: 7, width: 80 });
+        break;
+      case 'upper':
+        onUpdateBlock({ x: 10, y: 24, width: 80 });
+        break;
+      case 'middle':
+        onUpdateBlock({ x: 10, y: 44, width: 80 });
+        break;
+      case 'lower':
+        onUpdateBlock({ x: 10, y: 65, width: 80 });
+        break;
+      case 'bottom':
+        onUpdateBlock({ x: 10, y: 83, width: 80 });
+        break;
+      case 'left':
+        onUpdateBlock({ x: 7, width: 41 });
+        break;
+      case 'right':
+        onUpdateBlock({ x: 52, width: 41 });
+        break;
+    }
+  };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        onUpdateBlock({ imageDataUrl: reader.result });
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  return (
+    <div className="space-y-4 pb-8">
+      {/* Header Actions */}
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-gold-500/30 bg-maroon-900/70 p-2.5">
+        <div className="min-w-0">
+          <input
+            type="text"
+            value={block.label}
+            onChange={(e) => onUpdateBlock({ label: e.target.value })}
+            className="w-full bg-transparent text-xs font-semibold text-gold-200 focus:outline-none"
+          />
+          <div className="text-[10px] uppercase tracking-wider text-ivory-200/60">{block.type} block</div>
+        </div>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => onBringLayer('front')}
+            title="Bring to Front"
+            className="rounded p-1.5 text-ivory-200 hover:bg-maroon-800 hover:text-gold-200"
+          >
+            <ArrowUpToLine className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onBringLayer('back')}
+            title="Send to Back"
+            className="rounded p-1.5 text-ivory-200 hover:bg-maroon-800 hover:text-gold-200"
+          >
+            <ArrowDownToLine className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={onDuplicateBlock}
+            title="Duplicate Element"
+            className="rounded p-1.5 text-ivory-200 hover:bg-maroon-800 hover:text-gold-200"
+          >
+            <Copy className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={onDeleteBlock}
+            title="Delete Element"
+            className="rounded p-1.5 text-rose-300 hover:bg-rose-950 hover:text-rose-200"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Placement Section ("Where to Place What") */}
+      <div className="space-y-2.5 rounded-xl border border-gold-500/20 bg-maroon-900/40 p-3">
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-gold-300">
+            <Move className="h-3.5 w-3.5" /> Placement & Size (સ્થાન)
+          </span>
+          <button
+            type="button"
+            onClick={snapCenterH}
+            className="rounded bg-gold-500/20 px-2 py-0.5 text-[10px] font-semibold text-gold-200 hover:bg-gold-500/35"
+          >
+            Center H
+          </button>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 text-[11px]">
+          <label className="space-y-1">
+            <span className="text-ivory-200/70">Left X ({block.x}%)</span>
+            <input
+              type="range"
+              min={2}
+              max={90}
+              step={0.5}
+              value={block.x}
+              onChange={(e) => onUpdateBlock({ x: Number(e.target.value) })}
+              className="w-full accent-gold-400"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="text-ivory-200/70">Top Y ({block.y}%)</span>
+            <input
+              type="range"
+              min={2}
+              max={92}
+              step={0.5}
+              value={block.y}
+              onChange={(e) => onUpdateBlock({ y: Number(e.target.value) })}
+              className="w-full accent-gold-400"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="text-ivory-200/70">Width ({block.width}%)</span>
+            <input
+              type="range"
+              min={15}
+              max={96}
+              step={0.5}
+              value={block.width}
+              onChange={(e) => onUpdateBlock({ width: Number(e.target.value) })}
+              className="w-full accent-gold-400"
+            />
+          </label>
+        </div>
+
+        <div>
+          <span className="mb-1 block text-[10px] text-ivory-200/60">Quick Zone Placement:</span>
+          <div className="flex flex-wrap gap-1">
+            {(['top', 'upper', 'middle', 'lower', 'bottom', 'left', 'right'] as const).map((z) => (
+              <button
+                key={z}
+                type="button"
+                onClick={() => applyZone(z)}
+                className="rounded border border-gold-500/25 bg-maroon-950/60 px-2 py-0.5 text-[10px] capitalize text-ivory-200 hover:border-gold-400 hover:text-gold-200"
+              >
+                {z}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Block-Specific Content Editor */}
+      <div className="space-y-3 rounded-xl border border-gold-500/20 bg-maroon-900/40 p-3">
+        <div className="text-xs font-semibold text-gold-300">Content (લખાણ / વિગત)</div>
+
+        {(block.type === 'mantra' || block.type === 'text') && (
+          <>
+            <label className="block space-y-1 text-xs">
+              <span className="text-ivory-200/75">Primary Gujarati Text</span>
+              <textarea
+                rows={2}
+                value={block.text || ''}
+                onChange={(e) => onUpdateBlock({ text: e.target.value })}
+                className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 p-2 font-gujaratiSerif text-sm text-ivory-100 focus:border-gold-400 focus:outline-none"
+              />
+            </label>
+            <label className="block space-y-1 text-xs">
+              <span className="text-ivory-200/75">Sub-text / Verse (Optional)</span>
+              <textarea
+                rows={3}
+                value={block.subText || ''}
+                onChange={(e) => onUpdateBlock({ subText: e.target.value })}
+                className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 p-2 font-gujaratiSerif text-xs text-ivory-100 focus:border-gold-400 focus:outline-none"
+              />
+            </label>
+            <div className="space-y-1">
+              <span className="text-[10px] text-ivory-200/60">Quick Insert Gujarati Phrase:</span>
+              <div className="flex flex-wrap gap-1">
+                {GUJARATI_QUICK_PHRASES.map((phrase) => (
+                  <button
+                    key={phrase}
+                    type="button"
+                    onClick={() => onUpdateBlock({ text: phrase })}
+                    className="rounded border border-gold-500/20 bg-maroon-950/70 px-2 py-0.5 font-gujaratiSerif text-[10px] text-gold-200 hover:border-gold-400"
+                  >
+                    {phrase}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+
+        {block.type === 'motif' && (
+          <div className="space-y-2.5 text-xs">
+            <label className="block space-y-1">
+              <span className="text-ivory-200/75">Choose Traditional Motif</span>
+              <select
+                value={block.motifKind || 'ganesha'}
+                onChange={(e) => onUpdateBlock({ motifKind: e.target.value as MotifKind })}
+                className="w-full rounded-lg border border-gold-500/30 bg-maroon-950 px-2.5 py-2 text-xs text-ivory-100"
+              >
+                <option value="ganesha">શ્રી ગણેશજી (Shree Ganesha)</option>
+                <option value="kalash-swastik">મંગળ કળશ અને સ્વસ્તિક (Kalash & Swastik)</option>
+                <option value="peacock-divider">સુશોભન રેખા (Ornate Divider)</option>
+                <option value="floral-toran">ફૂલ તોરણ (Floral Toran)</option>
+                <option value="mandap-arch">મંડપ કમાન (Mandap Arch)</option>
+                <option value="diya-lamp">મંગળ દીપ (Diya Lamp)</option>
+                <option value="lotus-crest">કમળ પ્રતીક (Lotus Crest)</option>
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-ivory-200/75">Motif Size ({block.motifSize || 72}px)</span>
+              <input
+                type="range"
+                min={28}
+                max={180}
+                value={block.motifSize || 72}
+                onChange={(e) => onUpdateBlock({ motifSize: Number(e.target.value) })}
+                className="w-full accent-gold-400"
+              />
+            </label>
+          </div>
+        )}
+
+        {block.type === 'couple' && (
+          <div className="space-y-2 text-xs">
+            <label className="block space-y-1">
+              <span className="text-ivory-200/75">Groom (વરનું નામ)</span>
+              <input
+                type="text"
+                value={block.groomLine || ''}
+                onChange={(e) => onUpdateBlock({ groomLine: e.target.value })}
+                className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2.5 py-1.5 font-gujaratiSerif text-ivory-100"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-ivory-200/75">Groom Parents (Optional)</span>
+              <input
+                type="text"
+                value={block.groomParentsLine || ''}
+                onChange={(e) => onUpdateBlock({ groomParentsLine: e.target.value })}
+                className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2.5 py-1.5 font-gujaratiSerif text-ivory-100"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-ivory-200/75">Connector (સંગે / શુભ પરિણય)</span>
+              <input
+                type="text"
+                value={block.connectorLine || ''}
+                onChange={(e) => onUpdateBlock({ connectorLine: e.target.value })}
+                className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2.5 py-1.5 font-gujaratiSerif text-ivory-100"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-ivory-200/75">Bride (કન્યાનું નામ)</span>
+              <input
+                type="text"
+                value={block.brideLine || ''}
+                onChange={(e) => onUpdateBlock({ brideLine: e.target.value })}
+                className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2.5 py-1.5 font-gujaratiSerif text-ivory-100"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-ivory-200/75">Bride Parents (Optional)</span>
+              <input
+                type="text"
+                value={block.brideParentsLine || ''}
+                onChange={(e) => onUpdateBlock({ brideParentsLine: e.target.value })}
+                className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2.5 py-1.5 font-gujaratiSerif text-ivory-100"
+              />
+            </label>
+          </div>
+        )}
+
+        {block.type === 'events' && (
+          <div className="space-y-2.5 text-xs">
+            <label className="block space-y-1">
+              <span className="text-ivory-200/75">Heading (શીર્ષક)</span>
+              <input
+                type="text"
+                value={block.eventsHeading || ''}
+                onChange={(e) => onUpdateBlock({ eventsHeading: e.target.value })}
+                className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2.5 py-1.5 font-gujaratiSerif text-ivory-100"
+              />
+            </label>
+            <div className="flex items-center gap-2">
+              <span className="text-ivory-200/75">Columns:</span>
+              <button
+                type="button"
+                onClick={() => onUpdateBlock({ columns: 1 })}
+                className={`rounded px-2.5 py-1 ${
+                  (block.columns || 1) === 1
+                    ? 'bg-gold-500 text-maroon-950 font-semibold'
+                    : 'bg-maroon-950 text-ivory-200'
+                }`}
+              >
+                1 Column
+              </button>
+              <button
+                type="button"
+                onClick={() => onUpdateBlock({ columns: 2 })}
+                className={`rounded px-2.5 py-1 ${
+                  block.columns === 2
+                    ? 'bg-gold-500 text-maroon-950 font-semibold'
+                    : 'bg-maroon-950 text-ivory-200'
+                }`}
+              >
+                2 Columns
+              </button>
+            </div>
+            <div className="space-y-1">
+              <span className="text-ivory-200/75">Filter Events on this Block (empty = all):</span>
+              <div className="space-y-1 rounded-lg border border-gold-500/20 bg-maroon-950/50 p-2">
+                {events.map((ev) => {
+                  const selected = block.eventIds?.includes(ev.id) ?? false;
+                  return (
+                    <label key={ev.id} className="flex items-center gap-2 text-[11px]">
+                      <input
+                        type="checkbox"
+                        checked={selected}
+                        onChange={(e) => {
+                          const current = block.eventIds || [];
+                          const next = e.target.checked
+                            ? [...current, ev.id]
+                            : current.filter((id) => id !== ev.id);
+                          onUpdateBlock({ eventIds: next });
+                        }}
+                        className="accent-gold-400"
+                      />
+                      <span className="truncate font-gujaratiSerif">{ev.titleGu}</span>
+                    </label>
+                  );
+                })}
+              </div>
+              <p className="text-[10px] text-ivory-200/60">
+                Tip: Add, edit, or delete events in the “Master Data” tab on the top-right.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {block.type === 'family' && (
+          <div className="space-y-2.5 text-xs">
+            <label className="block space-y-1">
+              <span className="text-ivory-200/75">Section Heading</span>
+              <input
+                type="text"
+                value={block.familyHeading || ''}
+                onChange={(e) => onUpdateBlock({ familyHeading: e.target.value })}
+                className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2.5 py-1.5 font-gujaratiSerif text-ivory-100"
+              />
+            </label>
+            {(block.familyGroups || []).map((grp, idx) => (
+              <div
+                key={grp.id}
+                className="space-y-1.5 rounded-lg border border-gold-500/25 bg-maroon-950/60 p-2"
+              >
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={grp.title}
+                    onChange={(e) => {
+                      const next = [...(block.familyGroups || [])];
+                      next[idx] = { ...grp, title: e.target.value };
+                      onUpdateBlock({ familyGroups: next });
+                    }}
+                    className="flex-1 rounded border border-gold-500/25 bg-maroon-900 px-2 py-1 font-gujaratiSerif text-xs text-gold-200"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = (block.familyGroups || []).filter((g) => g.id !== grp.id);
+                      onUpdateBlock({ familyGroups: next });
+                    }}
+                    className="rounded p-1 text-rose-300 hover:bg-rose-950"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <textarea
+                  rows={3}
+                  value={grp.lines.join('\n')}
+                  onChange={(e) => {
+                    const next = [...(block.familyGroups || [])];
+                    next[idx] = { ...grp, lines: e.target.value.split('\n') };
+                    onUpdateBlock({ familyGroups: next });
+                  }}
+                  placeholder="One line per name / note"
+                  className="w-full rounded border border-gold-500/20 bg-maroon-900/70 p-1.5 font-gujaratiSerif text-[11px] text-ivory-100"
+                />
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() =>
+                onUpdateBlock({
+                  familyGroups: [
+                    ...(block.familyGroups || []),
+                    {
+                      id: `fg-${Date.now()}`,
+                      title: 'અભિલાષી (Family Group)',
+                      lines: ['શ્રી ... તથા પરિવાર'],
+                    },
+                  ],
+                })
+              }
+              className="flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-gold-400/50 py-1.5 text-xs text-gold-200 hover:bg-gold-500/10"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add Family / Tahuko Group
+            </button>
+          </div>
+        )}
+
+        {block.type === 'venue' && (
+          <div className="space-y-2 text-xs">
+            <label className="block space-y-1">
+              <span className="text-ivory-200/75">Heading</span>
+              <input
+                type="text"
+                value={block.venueHeading || ''}
+                onChange={(e) => onUpdateBlock({ venueHeading: e.target.value })}
+                className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2 py-1.5 font-gujaratiSerif text-ivory-100"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-ivory-200/75">Venue Name (શુભ સ્થળ)</span>
+              <input
+                type="text"
+                value={block.venueName || ''}
+                onChange={(e) => onUpdateBlock({ venueName: e.target.value })}
+                className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2 py-1.5 font-gujaratiSerif text-ivory-100"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-ivory-200/75">Address (સરનામું)</span>
+              <textarea
+                rows={2}
+                value={block.venueAddress || ''}
+                onChange={(e) => onUpdateBlock({ venueAddress: e.target.value })}
+                className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2 py-1.5 font-gujaratiSerif text-ivory-100"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-ivory-200/75">Date & Time (તારીખ અને સમય)</span>
+              <input
+                type="text"
+                value={block.venueDateTime || ''}
+                onChange={(e) => onUpdateBlock({ venueDateTime: e.target.value })}
+                className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2 py-1.5 font-gujaratiSerif text-ivory-100"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-ivory-200/75">Footer Note</span>
+              <input
+                type="text"
+                value={block.venueNote || ''}
+                onChange={(e) => onUpdateBlock({ venueNote: e.target.value })}
+                className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2 py-1.5 font-gujaratiSerif text-ivory-100"
+              />
+            </label>
+          </div>
+        )}
+
+        {block.type === 'badge' && (
+          <div className="space-y-2 text-xs">
+            <label className="block space-y-1">
+              <span className="text-ivory-200/75">Top Caption</span>
+              <input
+                type="text"
+                value={block.badgeTop || ''}
+                onChange={(e) => onUpdateBlock({ badgeTop: e.target.value })}
+                className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2 py-1.5 font-gujaratiSerif text-ivory-100"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-ivory-200/75">Main Seal Text (e.g. Date)</span>
+              <input
+                type="text"
+                value={block.badgeMain || ''}
+                onChange={(e) => onUpdateBlock({ badgeMain: e.target.value })}
+                className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2 py-1.5 font-gujaratiSerif text-ivory-100"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-ivory-200/75">Bottom Caption</span>
+              <input
+                type="text"
+                value={block.badgeBottom || ''}
+                onChange={(e) => onUpdateBlock({ badgeBottom: e.target.value })}
+                className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2 py-1.5 font-gujaratiSerif text-ivory-100"
+              />
+            </label>
+          </div>
+        )}
+
+        {block.type === 'image' && (
+          <div className="space-y-2 text-xs">
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-gold-400/50 bg-maroon-950/60 px-3 py-3 text-gold-200 hover:bg-gold-500/10">
+              <Upload className="h-4 w-4" />
+              <span>Upload Photo / QR / Crest</span>
+              <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+            </label>
+            {block.imageDataUrl && (
+              <button
+                type="button"
+                onClick={() => onUpdateBlock({ imageDataUrl: undefined })}
+                className="text-[11px] text-rose-300 underline"
+              >
+                Remove Uploaded Image
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Typography & Box Style */}
+      <div className="space-y-3 rounded-xl border border-gold-500/20 bg-maroon-900/40 p-3 text-xs">
+        <div className="font-semibold text-gold-300">Typography & Card Box</div>
+
+        <label className="block space-y-1">
+          <span className="text-ivory-200/75">Gujarati Font</span>
+          <select
+            value={block.style.fontFamily}
+            onChange={(e) => updateStyle({ fontFamily: e.target.value as GujaratiFont })}
+            className="w-full rounded-lg border border-gold-500/30 bg-maroon-950 px-2.5 py-1.5 text-ivory-100"
+          >
+            <option value="Noto Serif Gujarati">Noto Serif Gujarati (Traditional Classic)</option>
+            <option value="Noto Sans Gujarati">Noto Sans Gujarati (Clean Modern)</option>
+            <option value="Anek Gujarati">Anek Gujarati (Stylish Display)</option>
+          </select>
+        </label>
+
+        <div className="grid grid-cols-2 gap-2">
+          <label className="space-y-1">
+            <span className="text-ivory-200/75">Size ({block.style.fontSize}px)</span>
+            <input
+              type="range"
+              min={10}
+              max={40}
+              value={block.style.fontSize}
+              onChange={(e) => updateStyle({ fontSize: Number(e.target.value) })}
+              className="w-full accent-gold-400"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="text-ivory-200/75">Opacity ({Math.round(block.style.opacity * 100)}%)</span>
+            <input
+              type="range"
+              min={0.2}
+              max={1}
+              step={0.05}
+              value={block.style.opacity}
+              onChange={(e) => updateStyle({ opacity: Number(e.target.value) })}
+              className="w-full accent-gold-400"
+            />
+          </label>
+        </div>
+
+        <div className="flex items-center justify-between">
+          <span className="text-ivory-200/75">Alignment</span>
+          <div className="flex gap-1">
+            {(['left', 'center', 'right'] as const).map((al) => (
+              <button
+                key={al}
+                type="button"
+                onClick={() => updateStyle({ textAlign: al })}
+                className={`rounded p-1.5 ${
+                  block.style.textAlign === al
+                    ? 'bg-gold-500 text-maroon-950'
+                    : 'bg-maroon-950 text-ivory-200'
+                }`}
+              >
+                {al === 'left' && <AlignLeft className="h-3.5 w-3.5" />}
+                {al === 'center' && <AlignCenter className="h-3.5 w-3.5" />}
+                {al === 'right' && <AlignRight className="h-3.5 w-3.5" />}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-ivory-200/75">Text / Motif Color</span>
+            <input
+              type="color"
+              value={block.style.color}
+              onChange={(e) => updateStyle({ color: e.target.value })}
+              className="h-6 w-8 cursor-pointer rounded border border-gold-500/40 bg-transparent"
+            />
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {COLOR_PRESETS.map((c) => (
+              <button
+                key={c.value}
+                type="button"
+                title={c.label}
+                onClick={() => updateStyle({ color: c.value })}
+                style={{ backgroundColor: c.value }}
+                className="h-5 w-5 rounded-full border border-white/40 transition hover:scale-110"
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() =>
+              updateStyle({
+                backgroundColor:
+                  block.style.backgroundColor === 'transparent'
+                    ? 'rgba(212, 175, 55, 0.12)'
+                    : 'transparent',
+              })
+            }
+            className={`rounded-lg border px-2 py-1.5 text-[11px] ${
+              block.style.backgroundColor !== 'transparent'
+                ? 'border-gold-400 bg-gold-500/20 text-gold-200'
+                : 'border-gold-500/25 bg-maroon-950/60 text-ivory-200/75'
+            }`}
+          >
+            {block.style.backgroundColor !== 'transparent' ? '✓ Card Tint On' : 'Add Card Tint'}
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              updateStyle({
+                borderColor: block.style.borderColor === 'transparent' ? '#D4AF37' : 'transparent',
+              })
+            }
+            className={`rounded-lg border px-2 py-1.5 text-[11px] ${
+              block.style.borderColor !== 'transparent'
+                ? 'border-gold-400 bg-gold-500/20 text-gold-200'
+                : 'border-gold-500/25 bg-maroon-950/60 text-ivory-200/75'
+            }`}
+          >
+            {block.style.borderColor !== 'transparent' ? '✓ Gold Border On' : 'Add Gold Border'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

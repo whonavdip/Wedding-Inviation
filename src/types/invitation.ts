@@ -1,0 +1,172 @@
+export type PaperFormat = 'a5' | '5x7' | 'a4';
+
+export type PageBackground = 'parchment' | 'maroon' | 'ivory' | 'gold-wash';
+
+export type BorderStyle = 'rajwadi-arch' | 'bandhani-corners' | 'mandala-frame' | 'double-zari' | 'minimal';
+
+export type MotifKind =
+  | 'ganesha'
+  | 'kalash-swastik'
+  | 'mandap-arch'
+  | 'peacock-divider'
+  | 'diya-lamp'
+  | 'floral-toran'
+  | 'lotus-crest';
+
+export type BlockType =
+  | 'mantra'
+  | 'motif'
+  | 'couple'
+  | 'text'
+  | 'events'
+  | 'family'
+  | 'venue'
+  | 'badge'
+  | 'image';
+
+export type GujaratiFont = 'Noto Serif Gujarati' | 'Noto Sans Gujarati' | 'Anek Gujarati';
+
+export interface BlockStyle {
+  fontFamily: GujaratiFont;
+  fontSize: number; // px relative to base 560px wide canvas
+  color: string;
+  textAlign: 'left' | 'center' | 'right';
+  fontWeight: '400' | '500' | '600' | '700';
+  lineHeight: number;
+  backgroundColor: string; // 'transparent' or hex/rgba
+  borderColor: string; // 'transparent' or hex
+  borderRadius: number;
+  padding: number;
+  opacity: number;
+}
+
+export interface KankotriBlock {
+  id: string;
+  type: BlockType;
+  label: string;
+  // Spatial placement in % of page dimensions (where to place what)
+  x: number; // left % (0 - 95)
+  y: number; // top % (0 - 95)
+  width: number; // width % (10 - 96)
+  zIndex: number;
+  style: BlockStyle;
+  // Type-specific content
+  text?: string;
+  subText?: string;
+  motifKind?: MotifKind;
+  motifSize?: number; // px height
+  imageDataUrl?: string;
+  // Couple block extras
+  groomLine?: string;
+  groomParentsLine?: string;
+  connectorLine?: string;
+  brideLine?: string;
+  brideParentsLine?: string;
+  // Events block extras
+  eventsHeading?: string;
+  eventIds?: string[]; // empty or undefined = show all, or subset IDs
+  columns?: 1 | 2;
+  // Family / Tahuko extras
+  familyHeading?: string;
+  familyGroups?: Array<{
+    id: string;
+    title: string; // e.g., નિમંત્રક, દર્શનાભિલાષી, ટહુકો
+    lines: string[];
+  }>;
+  // Venue block extras
+  venueHeading?: string;
+  venueName?: string;
+  venueAddress?: string;
+  venueDateTime?: string;
+  venueNote?: string;
+  // Badge block extras
+  badgeTop?: string;
+  badgeMain?: string;
+  badgeBottom?: string;
+}
+
+export interface KankotriPage {
+  id: string;
+  title: string; // e.g. 'મુખપૃષ્ઠ (Cover)'
+  background: PageBackground;
+  borderStyle: BorderStyle;
+  blocks: KankotriBlock[];
+}
+
+export interface WeddingEvent {
+  id: string;
+  titleEn: string;
+  titleGu: string;
+  dateEn: string;
+  dateGu: string;
+  timeEn: string;
+  timeGu: string;
+  venueEn: string;
+  venueGu: string;
+  dressCodeEn: string;
+  descriptionEn: string;
+  isReception: boolean;
+}
+
+export interface CoupleInfo {
+  groomFirstEn: string;
+  groomFullEn: string;
+  groomParentsEn: string;
+  groomPrefixGu: string;
+  groomNameGu: string;
+  groomParentsGu: string;
+  brideFirstEn: string;
+  brideFullEn: string;
+  brideParentsEn: string;
+  bridePrefixGu: string;
+  brideNameGu: string;
+  brideParentsGu: string;
+  familyTaglineEn: string;
+  familyTaglineGu: string;
+  monogram: string;
+}
+
+export interface ReceptionDetails {
+  headlineEn: string;
+  subtitleEn: string;
+  isoDateTime: string; // e.g. '2027-02-14T19:30:00+05:30'
+  dateDisplayEn: string;
+  timeDisplayEn: string;
+  venueNameEn: string;
+  venueAddressEn: string;
+  mapUrl: string;
+  dressCodeEn: string;
+  diningNoteEn: string;
+  rsvpContactsEn: Array<{ name: string; relation: string; phone: string }>;
+  hostsEn: string[];
+  blessingsQuoteEn: string;
+}
+
+export interface PreweddingPhoto {
+  id: string;
+  url: string;
+  title: string;
+  caption: string;
+  location: string;
+  frameStyle: 'arch' | 'oval' | 'panoramic' | 'keepsake';
+}
+
+export interface RsvpSubmission {
+  id: string;
+  guestName: string;
+  guestsCount: number;
+  attending: 'yes' | 'no';
+  message: string;
+  createdAt: string;
+}
+
+export interface InvitationData {
+  version: number;
+  paperFormat: PaperFormat;
+  couple: CoupleInfo;
+  events: WeddingEvent[];
+  reception: ReceptionDetails;
+  preweddingPhotos: PreweddingPhoto[];
+  pages: KankotriPage[];
+  rsvps: RsvpSubmission[];
+}
