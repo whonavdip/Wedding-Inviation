@@ -595,16 +595,20 @@ export const ReceptionPage: React.FC = () => {
               </p>
 
               <div className="space-y-2.5 pt-2 text-xs text-maroon-900/90 sm:text-sm">
-                <div className="flex items-center gap-2.5">
-                  <Sparkles className="h-4 w-4 shrink-0 text-gold-600" />
-                  <span>
-                    <strong className="text-maroon-900">Attire:</strong> {data.reception.dressCodeEn}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Utensils className="h-4 w-4 shrink-0 text-gold-600" />
-                  <span>{data.reception.diningNoteEn}</span>
-                </div>
+                {data.reception.dressCodeEn && (
+                  <div className="flex items-center gap-2.5">
+                    <Sparkles className="h-4 w-4 shrink-0 text-gold-600" />
+                    <span>
+                      <strong className="text-maroon-900">Attire:</strong> {data.reception.dressCodeEn}
+                    </span>
+                  </div>
+                )}
+                {data.reception.diningNoteEn && (
+                  <div className="flex items-center gap-2.5">
+                    <Utensils className="h-4 w-4 shrink-0 text-gold-600" />
+                    <span>{data.reception.diningNoteEn}</span>
+                  </div>
+                )}
               </div>
 
               <div className="pt-3">

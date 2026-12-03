@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-03T10:30:46.440Z",
+  "updatedAt": "2026-12-03T11:30:00.000Z",
   "couple": {
     "groomFirstEn": "Navdip",
     "groomFullEn": "Navdip Tundiya",
@@ -15,12 +15,11 @@
     "brideParentsGu": "શ્રીમતી હંસાબેન તથા શ્રી રમેશભાઈ જાદવની સુપુત્રી",
     "familyTaglineEn": "Together with our families, we joyfully invite you to celebrate our union.",
     "familyTaglineGu": "ટુંડિયા પરિવાર તરફથી હાર્દિક નિમંત્રણ",
-    "monogram": "N ♥ M "
+    "monogram": "N ♥ M"
   },
   "reception": {
     "headlineEn": "Wedding Reception",
     "subtitleEn": "",
-    //An evening of royal Gujarati hospitality, music, candlelight, and celebration.
     "isoDateTime": "2027-01-26T20:00:00+05:30",
     "dateDisplayEn": "Tuesday, 26 January 2027",
     "timeDisplayEn": "8:00 PM Onwards (Followed by Dinner)",
@@ -29,7 +28,6 @@
     "mapUrl": "https://maps.app.goo.gl/dSYEkVyjTsd1Sbmi9",
     "dressCodeEn": "Suit or Ethnic Traditional",
     "diningNoteEn": "",
-    //Authentic Kathiyawadi & Royal Vegetarian Feast • Live Shehnai & Acoustic Ensemble
     "rsvpContactsEn": [
       {
         "name": "Vasantbhai Tundiya",

@@ -98,9 +98,10 @@ export const SaveTheDateCalendarSection: React.FC<Props> = ({
     for (let d = 1; d <= daysInMonth; d++) cells.push(d);
     while (cells.length % 7 !== 0) cells.push(null);
 
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const gStart = `${year}${pad(month + 1)}${pad(day)}T140000Z`;
-    const gEnd = `${year}${pad(month + 1)}${pad(day)}T183000Z`;
+    const end = new Date(date.getTime() + 4 * 60 * 60 * 1000);
+    const fmtCal = (d: Date) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    const gStart = fmtCal(date);
+    const gEnd = fmtCal(end);
     const googleCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
       `${coupleTitle} — ${reception.headlineEn}`,
     )}&dates=${gStart}/${gEnd}&details=${encodeURIComponent(

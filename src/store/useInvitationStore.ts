@@ -14,7 +14,16 @@ import type {
 } from '../types/invitation';
 
 const STORAGE_KEY = 'gujarati_kankotri_invitation_v1';
+const REMOTE_HASH_KEY = 'gujarati_kankotri_remote_hash_v1';
 const CHANNEL_NAME = 'gujarati_kankotri_sync_channel';
+
+function hashText(str: string): string {
+  let h = 5381;
+  for (let i = 0; i < str.length; i++) {
+    h = (h * 33) ^ str.charCodeAt(i);
+  }
+  return (h >>> 0).toString(36);
+}
 
 interface InvitationContextValue {
   data: InvitationData;
@@ -108,19 +117,36 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   useEffect(() => {
     let active = true;
     fetch(`/reception-data.json?v=${Date.now()}`, { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((remote: ReceptionJsonBundle | null) => {
-        if (!active || !remote || !remote.couple || !remote.reception) return;
+      .then((res) => (res.ok ? res.text() : null))
+      .then((rawText) => {
+        if (!active || !rawText) return;
+        const remoteHash = hashText(rawText);
+        let prevHash = '';
+        try {
+          prevHash = localStorage.getItem(REMOTE_HASH_KEY) || '';
+        } catch {
+          // ignore
+        }
+
+        // Clean accidental // comment lines if edited directly on GitHub
+        const sanitized = rawText.replace(/^\s*\/\/.*$/gm, '');
+        const remote = JSON.parse(sanitized) as ReceptionJsonBundle | null;
+        if (!remote || !remote.couple || !remote.reception) return;
+
+        if (prevHash && prevHash === remoteHash) {
+          return;
+        }
+
+        try {
+          localStorage.setItem(REMOTE_HASH_KEY, remoteHash);
+        } catch {
+          // ignore
+        }
+
         setData((prev) => {
-          const localTime = prev.updatedAt ? Date.parse(prev.updatedAt) : 0;
-          const remoteTime = remote.updatedAt ? Date.parse(remote.updatedAt) : 0;
-          // Apply remote JSON if user has no newer local edits
-          if (localTime > 0 && remoteTime <= localTime) {
-            return prev;
-          }
           const next: InvitationData = {
             ...prev,
-            updatedAt: remote.updatedAt || prev.updatedAt,
+            updatedAt: remote.updatedAt || new Date().toISOString(),
             couple: { ...prev.couple, ...remote.couple },
             reception: { ...prev.reception, ...remote.reception },
             preweddingPhotos:
