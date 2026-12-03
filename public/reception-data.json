@@ -1,47 +1,49 @@
 {
   "updatedAt": "2026-12-03T10:30:46.440Z",
   "couple": {
-    "groomFirstEn": "Aarav",
-    "groomFullEn": "Aarav Patel",
-    "groomParentsEn": "Son of Smt. Kavita & Late Shri Maheshbhai Patel",
+    "groomFirstEn": "Navdip",
+    "groomFullEn": "Navdip Tundiya",
+    "groomParentsEn": "Son of Late Smt. Geetaben & Shri Vasantbhai Tundiya",
     "groomPrefixGu": "ચિ.",
-    "groomNameGu": "આરવ",
-    "groomParentsGu": "ગં.સ્વ. કવિતાબેન તથા સ્વ. મહેશભાઈ પટેલના સુપુત્ર (અમદાવાદ)",
-    "brideFirstEn": "Diya",
-    "brideFullEn": "Diya Desai",
-    "brideParentsEn": "Daughter of Smt. Meenakshi & Shri Rajeshbhai Desai",
-    "bridePrefixGu": "અ.સૌ.",
-    "brideNameGu": "દિયા",
-    "brideParentsGu": "શ્રીમતી મીનાક્ષીબેન તથા શ્રી રાજેશભાઈ દેસાઈની સુપુત્રી (વડોદરા)",
+    "groomNameGu": "નવદિપ",
+    "groomParentsGu": "સ્વ. શ્રીમતી ગીતાબેન તથા શ્રી વસંતભાઈ ટુંડિયાના સુપુત્ર (અમદાવાદ)",
+    "brideFirstEn": "Mittal",
+    "brideFullEn": "Mittal Jadav",
+    "brideParentsEn": "Daughter of Smt. Hansaben & Shri Rameshbhai Jadav",
+    "bridePrefixGu": "ચિ.",
+    "brideNameGu": "મિત્તલ",
+    "brideParentsGu": "શ્રીમતી હંસાબેન તથા શ્રી રમેશભાઈ જાદવની સુપુત્રી",
     "familyTaglineEn": "Together with our families, we joyfully invite you to celebrate our union.",
-    "familyTaglineGu": "પટેલ અને દેસાઈ પરિવાર તરફથી હાર્દિક નિમંત્રણ",
-    "monogram": "A ♥ D"
+    "familyTaglineGu": "ટુંડિયા પરિવાર તરફથી હાર્દિક નિમંત્રણ",
+    "monogram": "N ♥ M "
   },
   "reception": {
-    "headlineEn": "The Grand Wedding Reception",
-    "subtitleEn": "An evening of royal Gujarati hospitality, music, candlelight, and celebration.",
-    "isoDateTime": "2027-02-14T19:30:00+05:30",
-    "dateDisplayEn": "Sunday, 14 February 2027",
-    "timeDisplayEn": "7:30 PM Onwards (Followed by Royal Dinner)",
-    "venueNameEn": "The Imperial Rajwadi Bagh",
-    "venueAddressEn": "Sindhu Bhavan Road, Bodakdev, Ahmedabad, Gujarat 380054",
-    "mapUrl": "https://maps.google.com/?q=Sindhu+Bhavan+Road+Ahmedabad",
-    "dressCodeEn": "Royal Indian Ethnic / Festive Bandhani & Gold",
-    "diningNoteEn": "Authentic Kathiyawadi & Royal Vegetarian Feast • Live Shehnai & Acoustic Ensemble",
+    "headlineEn": "Wedding Reception",
+    "subtitleEn": "",
+    //An evening of royal Gujarati hospitality, music, candlelight, and celebration.
+    "isoDateTime": "2027-01-26T20:00:00+05:30",
+    "dateDisplayEn": "Tuesday, 26 January 2027",
+    "timeDisplayEn": "8:00 PM Onwards (Followed by Dinner)",
+    "venueNameEn": "Prahladsingh Buddhsingh Dada Party Plot",
+    "venueAddressEn": "7, Vishnu Nagar, Shastri Nagar, Ahmedabad, Gujarat 380023",
+    "mapUrl": "https://maps.app.goo.gl/dSYEkVyjTsd1Sbmi9",
+    "dressCodeEn": "Suit or Ethnic Traditional",
+    "diningNoteEn": "",
+    //Authentic Kathiyawadi & Royal Vegetarian Feast • Live Shehnai & Acoustic Ensemble
     "rsvpContactsEn": [
       {
-        "name": "Rameshbhai Patel",
-        "relation": "Groom’s Uncle",
-        "phone": "+91 98250 11223"
+        "name": "Vasantbhai Tundiya",
+        "relation": "Groom’s Father",
+        "phone": "+91 9924182357"
       },
       {
-        "name": "Prashant Patel",
-        "relation": "Groom’s Brother",
-        "phone": "+91 98250 44556"
+        "name": "Balvantbhai Tundiya",
+        "relation": "Groom’s Uncle",
+        "phone": "+91 9974659622"
       }
     ],
     "hostsEn": [
-      "The Patel & Desai Families"
+      "The Tundiya Family"
     ],
     "blessingsQuoteEn": "Your presence and warm blessings are the greatest gift we could ask for."
   },
