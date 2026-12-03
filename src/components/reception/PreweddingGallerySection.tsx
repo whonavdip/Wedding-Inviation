@@ -1,18 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import {
-  Camera,
-  ChevronLeft,
-  ChevronRight,
-  Expand,
-  MapPin,
-  Sparkles,
-  X,
-} from 'lucide-react';
+import { Camera, ChevronLeft, ChevronRight, Expand, MapPin, MoveHorizontal, X } from 'lucide-react';
 import type { PreweddingPhoto } from '../../types/invitation';
 import { GujaratiMotifSvg } from '../kankotri/GujaratiMotifs';
-import { Tilt3DCard } from './Tilt3DCard';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -24,184 +15,255 @@ interface Props {
 export const PreweddingGallerySection: React.FC<Props> = ({ photos, coupleLabel }) => {
   const sectionRef = useRef<HTMLElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [dragOffsetX, setDragOffsetX] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const safePhotos = photos.length > 0 ? photos : [];
 
+  // Gesture state refs (works seamlessly for both mobile touch swipe and desktop drag)
+  const gestureRef = useRef<{
+    active: boolean;
+    startX: number;
+    startY: number;
+    decided: 'none' | 'h' | 'v';
+    lastDx: number;
+    moved: boolean;
+  }>({
+    active: false,
+    startX: 0,
+    startY: 0,
+    decided: 'none',
+    lastDx: 0,
+    moved: false,
+  });
+  const suppressClickRef = useRef(false);
+  const lightboxTouchStartX = useRef<number | null>(null);
+
+  // Clamp activeIndex if photos array shrinks via live JSON update
   useEffect(() => {
-    if (lightboxIndex === null) return;
+    setActiveIndex((prev) =>
+      safePhotos.length === 0 ? 0 : Math.min(prev, safePhotos.length - 1),
+    );
+  }, [safePhotos.length]);
+
+  useEffect(() => {
+    if (lightboxIndex === null || safePhotos.length === 0) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setLightboxIndex(null);
       if (e.key === 'ArrowRight') {
-        setLightboxIndex((i) => (i === null ? null : (i + 1) % safePhotos.length));
+        setLightboxIndex((i) => (i === null ? null : Math.min(safePhotos.length - 1, i + 1)));
       }
       if (e.key === 'ArrowLeft') {
-        setLightboxIndex((i) =>
-          i === null ? null : (i - 1 + safePhotos.length) % safePhotos.length,
-        );
+        setLightboxIndex((i) => (i === null ? null : Math.max(0, i - 1)));
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [lightboxIndex, safePhotos.length]);
 
-  // GSAP 3D Scroll-Scrubbed Zoom-on-Scroll & Parallax Animations
+  // GSAP ScrollTrigger: reveal entrance + pin #gallery while user scrolls through each photo one by one
   useEffect(() => {
-    if (safePhotos.length === 0) return;
+    if (safePhotos.length === 0 || !sectionRef.current) return;
+
     const ctx = gsap.context(() => {
       gsap.fromTo(
         '.gallery-deck-stage',
-        { opacity: 0, y: 45, rotateX: 14, scale: 0.9 },
+        { opacity: 0, y: 36, rotateX: 10, scale: 0.94 },
         {
           opacity: 1,
           y: 0,
           rotateX: 0,
           scale: 1,
-          duration: 1,
+          duration: 0.9,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
           scrollTrigger: {
             trigger: '.gallery-deck-stage',
-            start: 'top 86%',
+            start: 'top 88%',
             once: true,
           },
         },
       );
 
-      gsap.utils.toArray<HTMLElement>('.pw-editorial-card').forEach((card, idx) => {
-        const direction = idx % 2 === 0 ? -1 : 1;
-        // Zoom-on-scroll + 3D unfold
-        gsap.fromTo(
-          card,
-          {
-            opacity: 0,
-            y: 55,
-            rotateY: direction * 11,
-            rotateX: 8,
-            scale: 0.88,
+      if (safePhotos.length > 1) {
+        const lastStep = { value: 0 };
+        ScrollTrigger.create({
+          trigger: sectionRef.current,
+          start: 'top 64px',
+          end: () => {
+            const perPhotoPx = Math.min(340, Math.max(210, Math.round(window.innerHeight * 0.34)));
+            return `+=${(safePhotos.length - 1) * perPhotoPx}`;
           },
-          {
-            opacity: 1,
-            y: 0,
-            rotateY: 0,
-            rotateX: 0,
-            scale: 1,
-            duration: 0.95,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: card,
-              start: 'top 88%',
-              once: true,
-            },
-          },
-        );
-
-        // Continuous scroll-scrubbed gentle zoom on the photo inside each frame
-        const img = card.querySelector('.pw-zoom-img');
-        if (img) {
-          gsap.fromTo(
-            img,
-            { scale: 1.0 },
-            {
-              scale: 1.1,
-              ease: 'none',
-              scrollTrigger: {
-                trigger: card,
-                start: 'top bottom',
-                end: 'bottom top',
-                scrub: 1,
-              },
-            },
-          );
-        }
-
-        // Subtle differential column drift on desktop+
-        gsap.to(card, {
-          y: direction * -14,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '.pw-editorial-grid',
-            start: 'top bottom',
-            end: 'bottom top',
-            scrub: 1.2,
+          pin: true,
+          pinSpacing: true,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+          onUpdate: (self) => {
+            const step = Math.min(
+              safePhotos.length - 1,
+              Math.floor(self.progress * (safePhotos.length - 0.0001)),
+            );
+            if (step !== lastStep.value) {
+              lastStep.value = step;
+              setActiveIndex(step);
+            }
           },
         });
-      });
+      }
     }, sectionRef);
 
-    return () => ctx.revert();
+    // Recalculate downstream triggers (#venue, #rsvp) cleanly after adding pin spacer
+    const refreshId = window.setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 60);
+
+    return () => {
+      window.clearTimeout(refreshId);
+      ctx.revert();
+      ScrollTrigger.refresh();
+    };
   }, [safePhotos.length]);
 
   if (safePhotos.length === 0) return null;
 
-  const currentIdx = activeIndex % safePhotos.length;
+  const currentIdx = Math.min(activeIndex, safePhotos.length - 1);
+  const isFirst = currentIdx === 0;
+  const isLast = currentIdx === safePhotos.length - 1;
 
-  const getFrameStyles = (frameStyle: PreweddingPhoto['frameStyle']) => {
-    switch (frameStyle) {
-      case 'arch':
-        return {
-          outer: 'rounded-t-[180px] rounded-b-3xl',
-          inner: 'rounded-t-[168px] rounded-b-2xl',
-          aspect: 'aspect-[4/5]',
-          badge: 'Rajwadi Arch',
-        };
-      case 'oval':
-        return {
-          outer: 'rounded-[999px]',
-          inner: 'rounded-[999px]',
-          aspect: 'aspect-[4/5]',
-          badge: 'Royal Medallion',
-        };
-      case 'panoramic':
-        return {
-          outer: 'rounded-3xl',
-          inner: 'rounded-2xl',
-          aspect: 'aspect-[16/10]',
-          badge: 'Twilight Panorama',
-        };
-      case 'keepsake':
-      default:
-        return {
-          outer: 'rounded-2xl',
-          inner: 'rounded-xl',
-          aspect: 'aspect-[4/3]',
-          badge: 'Royal Keepsake',
-        };
+  const goPrev = () => setActiveIndex((i) => Math.max(0, i - 1));
+  const goNext = () => setActiveIndex((i) => Math.min(safePhotos.length - 1, i + 1));
+
+  // Touch handlers (allows vertical page scroll while making horizontal mobile swipe smooth)
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (safePhotos.length <= 1 || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    gestureRef.current = {
+      active: true,
+      startX: t.clientX,
+      startY: t.clientY,
+      decided: 'none',
+      lastDx: 0,
+      moved: false,
+    };
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    if (!g.active || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    const dx = t.clientX - g.startX;
+    const dy = t.clientY - g.startY;
+
+    if (g.decided === 'none') {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      g.decided = Math.abs(dx) >= Math.abs(dy) ? 'h' : 'v';
     }
+
+    if (g.decided === 'h') {
+      g.moved = true;
+      g.lastDx = dx;
+      setIsDragging(true);
+      const damped =
+        (isFirst && dx > 0) || (isLast && dx < 0) ? dx * 0.28 : Math.max(-130, Math.min(130, dx));
+      setDragOffsetX(damped);
+    }
+  };
+
+  const finishGesture = () => {
+    const g = gestureRef.current;
+    if (!g.active) return;
+    if (g.decided === 'h') {
+      if (g.lastDx <= -38 && !isLast) {
+        goNext();
+      } else if (g.lastDx >= 38 && !isFirst) {
+        goPrev();
+      }
+      if (Math.abs(g.lastDx) > 8) {
+        suppressClickRef.current = true;
+        window.setTimeout(() => {
+          suppressClickRef.current = false;
+        }, 220);
+      }
+    }
+    g.active = false;
+    g.decided = 'none';
+    g.lastDx = 0;
+    setIsDragging(false);
+    setDragOffsetX(0);
+  };
+
+  // Mouse/Pen pointer drag on desktop
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch' || safePhotos.length <= 1) return;
+    gestureRef.current = {
+      active: true,
+      startX: e.clientX,
+      startY: e.clientY,
+      decided: 'h',
+      lastDx: 0,
+      moved: false,
+    };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') return;
+    const g = gestureRef.current;
+    if (!g.active) return;
+    const dx = e.clientX - g.startX;
+    if (Math.abs(dx) > 6) {
+      g.moved = true;
+      g.lastDx = dx;
+      setIsDragging(true);
+      const damped =
+        (isFirst && dx > 0) || (isLast && dx < 0) ? dx * 0.28 : Math.max(-130, Math.min(130, dx));
+      setDragOffsetX(damped);
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') return;
+    finishGesture();
   };
 
   return (
     <section
       id="gallery"
       ref={sectionRef}
-      className="relative z-10 mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24 2xl:max-w-[1380px]"
+      className="relative z-10 mx-auto max-w-7xl overflow-x-clip px-4 py-10 sm:px-6 sm:py-12 lg:py-14 2xl:max-w-[1380px]"
     >
       {/* Section Heading */}
-      <div className="scroll-reveal-3d mb-12 text-center">
+      <div className="mb-5 text-center sm:mb-7">
         <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.32em] text-maroon-700">
           <Camera className="h-3.5 w-3.5 text-gold-600" /> Pre-Wedding Chronicles
         </p>
-        <h2 className="mt-2 font-display text-3xl font-bold text-maroon-900 sm:text-4xl xl:text-5xl">
+        <h2 className="mt-1.5 font-display text-3xl font-bold text-maroon-900 sm:text-4xl xl:text-5xl">
           Moments Before Forever
         </h2>
-        <p className="mx-auto mt-2 max-w-xl font-serif text-base italic text-maroon-800/80 sm:text-lg">
-          Captured chapters of {coupleLabel} — explore in 3D or click any portrait to admire up close.
+        <p className="mx-auto mt-1.5 max-w-xl font-serif text-sm italic text-maroon-800/80 sm:text-base">
+          Captured chapters of {coupleLabel} — scroll or swipe through each portrait one by one.
         </p>
-        <div className="mt-3">
-          <GujaratiMotifSvg kind="peacock-divider" color="#B88B23" size={32} />
+        <div className="mt-2">
+          <GujaratiMotifSvg kind="peacock-divider" color="#B88B23" size={28} />
         </div>
       </div>
 
-      {/* 3D Interactive Perspective Photo Deck */}
-      <div className="gallery-deck-stage mb-16">
-        <div className="perspective-1200 relative mx-auto flex h-[370px] max-w-5xl items-center justify-center sm:h-[450px] xl:h-[500px]">
+      {/* 3D Interactive Perspective Photo Deck (Scroll-Pinned + Swipeable) */}
+      <div className="gallery-deck-stage">
+        <div
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={finishGesture}
+          onTouchCancel={finishGesture}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          onPointerLeave={handlePointerUp}
+          className="perspective-1200 relative mx-auto flex h-[345px] max-w-5xl touch-pan-y select-none items-center justify-center sm:h-[420px] xl:h-[460px]"
+        >
           {safePhotos.map((photo, idx) => {
-            const total = safePhotos.length;
-            let offset = idx - currentIdx;
-            if (offset > total / 2) offset -= total;
-            if (offset < -total / 2) offset += total;
-
+            const offset = idx - currentIdx;
             const abs = Math.abs(offset);
             const isCenter = offset === 0;
             const visible = abs <= 2;
@@ -209,29 +271,41 @@ export const PreweddingGallerySection: React.FC<Props> = ({ photos, coupleLabel 
             return (
               <div
                 key={photo.id}
-                onClick={() => (isCenter ? setLightboxIndex(idx) : setActiveIndex(idx))}
+                onClick={() => {
+                  if (suppressClickRef.current) return;
+                  if (isCenter) {
+                    setLightboxIndex(idx);
+                  } else {
+                    setActiveIndex(idx);
+                  }
+                }}
                 style={{
-                  transform: `translateX(${offset * 46}%) translateZ(${-abs * 110}px) rotateY(${
-                    -offset * 22
-                  }deg) scale(${isCenter ? 1 : Math.max(0.72, 1 - abs * 0.14)})`,
+                  transform: `translateX(calc(${offset * 46}% + ${dragOffsetX * (isCenter ? 0.9 : 0.45)}px)) translateZ(${
+                    -abs * 110
+                  }px) rotateY(${-offset * 22 + dragOffsetX * 0.05}deg) scale(${
+                    isCenter ? 1 : Math.max(0.72, 1 - abs * 0.14)
+                  })`,
                   opacity: visible ? (isCenter ? 1 : Math.max(0.42, 1 - abs * 0.28)) : 0,
                   zIndex: 20 - abs,
                   pointerEvents: visible ? 'auto' : 'none',
-                  transition: 'all 650ms cubic-bezier(0.22, 1, 0.36, 1)',
+                  transition: isDragging
+                    ? 'none'
+                    : 'all 620ms cubic-bezier(0.22, 1, 0.36, 1)',
                 }}
-                className="group absolute w-[240px] cursor-pointer overflow-hidden rounded-t-[140px] rounded-b-3xl border-2 border-gold-500/80 bg-white p-2 shadow-[0_24px_60px_rgba(107,17,31,0.22)] sm:w-[320px] xl:w-[360px]"
+                className="group absolute w-[250px] cursor-pointer overflow-hidden rounded-t-[140px] rounded-b-3xl border-2 border-gold-500/80 bg-white p-2 shadow-[0_24px_60px_rgba(107,17,31,0.22)] sm:w-[320px] xl:w-[360px]"
               >
-                <div className="relative h-[285px] overflow-hidden rounded-t-[130px] rounded-b-2xl sm:h-[360px] xl:h-[405px]">
+                <div className="relative h-[300px] overflow-hidden rounded-t-[130px] rounded-b-2xl sm:h-[370px] xl:h-[410px]">
                   <img
                     src={photo.url}
                     alt={photo.title}
+                    draggable={false}
                     className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                   />
                   <div
                     aria-hidden="true"
                     style={{
                       background:
-                        'linear-gradient(to top, rgba(43, 6, 12, 0.92) 0%, rgba(43, 6, 12, 0.48) 46%, transparent 100%)',
+                        'linear-gradient(to top, rgba(43, 6, 12, 0.93) 0%, rgba(43, 6, 12, 0.52) 48%, transparent 100%)',
                     }}
                     className="pointer-events-none absolute inset-0"
                   />
@@ -243,7 +317,7 @@ export const PreweddingGallerySection: React.FC<Props> = ({ photos, coupleLabel 
                         setLightboxIndex(idx);
                       }}
                       title="Expand full portrait"
-                      className="absolute right-4 top-6 rounded-full border border-gold-200/80 bg-white/85 p-2 text-maroon-900 opacity-0 shadow backdrop-blur transition group-hover:opacity-100"
+                      className="absolute right-4 top-6 rounded-full border border-gold-200/80 bg-white/85 p-2 text-maroon-900 opacity-90 shadow backdrop-blur transition sm:opacity-0 sm:group-hover:opacity-100"
                     >
                       <Expand className="h-3.5 w-3.5" />
                     </button>
@@ -252,10 +326,17 @@ export const PreweddingGallerySection: React.FC<Props> = ({ photos, coupleLabel 
                     <div className="font-display text-sm font-bold text-gold-100 sm:text-base">
                       {photo.title}
                     </div>
-                    <div className="mt-0.5 flex items-center justify-center gap-1 text-[11px] text-ivory-100/90">
-                      <MapPin className="h-3 w-3 text-gold-300" />
-                      <span>{photo.location}</span>
-                    </div>
+                    {isCenter && photo.caption && (
+                      <p className="mt-1 line-clamp-2 font-serif text-xs italic text-ivory-100/90 sm:text-sm">
+                        “{photo.caption}”
+                      </p>
+                    )}
+                    {photo.location && (
+                      <div className="mt-1.5 flex items-center justify-center gap-1 text-[11px] text-gold-200">
+                        <MapPin className="h-3 w-3 shrink-0 text-gold-300" />
+                        <span>{photo.location}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -263,123 +344,76 @@ export const PreweddingGallerySection: React.FC<Props> = ({ photos, coupleLabel 
           })}
         </div>
 
-        {/* 3D Deck Controls */}
+        {/* 3D Deck Controls & Progress Cue */}
         {safePhotos.length > 1 && (
-          <div className="mt-4 flex items-center justify-center gap-4">
-            <button
-              type="button"
-              onClick={() => setActiveIndex((i) => (i - 1 + safePhotos.length) % safePhotos.length)}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-gold-500/60 bg-white/90 text-maroon-900 shadow-sm transition hover:bg-maroon-800 hover:text-gold-100"
-              aria-label="Previous pre-wedding photo"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
+          <div className="mt-4 flex flex-col items-center gap-2.5">
+            <div className="flex items-center justify-center gap-4">
+              <button
+                type="button"
+                onClick={goPrev}
+                disabled={isFirst}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-gold-500/60 bg-white/90 text-maroon-900 shadow-sm transition hover:bg-maroon-800 hover:text-gold-100 disabled:cursor-not-allowed disabled:opacity-40"
+                aria-label="Previous pre-wedding photo"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
 
-            <div className="flex items-center gap-2">
-              {safePhotos.map((p, idx) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => setActiveIndex(idx)}
-                  aria-label={`View ${p.title}`}
-                  className={`h-2.5 rounded-full transition-all ${
-                    idx === currentIdx
-                      ? 'w-8 bg-maroon-800'
-                      : 'w-2.5 bg-gold-600/40 hover:bg-maroon-700/60'
-                  }`}
-                />
-              ))}
+              <div className="flex items-center gap-2">
+                {safePhotos.map((p, idx) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setActiveIndex(idx)}
+                    aria-label={`View ${p.title}`}
+                    className={`h-2.5 rounded-full transition-all ${
+                      idx === currentIdx
+                        ? 'w-8 bg-maroon-800'
+                        : 'w-2.5 bg-gold-600/40 hover:bg-maroon-700/60'
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={goNext}
+                disabled={isLast}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-gold-500/60 bg-white/90 text-maroon-900 shadow-sm transition hover:bg-maroon-800 hover:text-gold-100 disabled:cursor-not-allowed disabled:opacity-40"
+                aria-label="Next pre-wedding photo"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setActiveIndex((i) => (i + 1) % safePhotos.length)}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-gold-500/60 bg-white/90 text-maroon-900 shadow-sm transition hover:bg-maroon-800 hover:text-gold-100"
-              aria-label="Next pre-wedding photo"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
+            <div className="inline-flex items-center gap-2 rounded-full border border-gold-500/35 bg-white/80 px-3.5 py-1 text-[11px] font-medium text-maroon-800/85 shadow-sm backdrop-blur">
+              <MoveHorizontal className="h-3.5 w-3.5 text-gold-600" />
+              <span>
+                Photo {currentIdx + 1} of {safePhotos.length} •{' '}
+                {isLast ? 'Keep scrolling for venue details' : 'Scroll or swipe to view next'}
+              </span>
+            </div>
           </div>
         )}
       </div>
 
-      {/* Scroll-Zoom & Parallax Architectural Frames Grid */}
-      <div
-        className={`pw-editorial-grid grid items-center gap-8 lg:gap-10 ${
-          safePhotos.length === 1
-            ? 'mx-auto max-w-lg grid-cols-1'
-            : 'grid-cols-1 md:grid-cols-2'
-        }`}
-      >
-        {safePhotos.map((photo, idx) => {
-          const frame = getFrameStyles(photo.frameStyle);
-          const isOddLast =
-            safePhotos.length >= 2 && safePhotos.length % 2 === 1 && idx === safePhotos.length - 1;
-          return (
-            <div
-              key={photo.id}
-              className={`pw-editorial-card ${
-                isOddLast ? 'md:col-span-2 md:mx-auto md:w-full md:max-w-lg' : ''
-              }`}
-            >
-              <Tilt3DCard
-                intensity={9}
-                className={`group cursor-pointer border-2 border-gold-500/55 bg-white/95 p-3 shadow-[0_22px_60px_rgba(107,17,31,0.14)] backdrop-blur-md ${frame.outer}`}
-              >
-                <div
-                  onClick={() => setLightboxIndex(idx)}
-                  className={`relative overflow-hidden border border-gold-500/35 ${frame.inner} ${frame.aspect}`}
-                >
-                  <img
-                    src={photo.url}
-                    alt={photo.title}
-                    className="pw-zoom-img h-full w-full object-cover transition duration-1000 ease-out group-hover:scale-105"
-                  />
-                  <div
-                    aria-hidden="true"
-                    style={{
-                      background:
-                        'linear-gradient(to top, rgba(43, 6, 12, 0.92) 0%, rgba(43, 6, 12, 0.45) 46%, transparent 100%)',
-                    }}
-                    className="pointer-events-none absolute inset-0"
-                  />
-
-                  <div
-                    className={`absolute top-5 inline-flex items-center gap-1 rounded-full border border-gold-300/70 bg-white/85 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-maroon-900 shadow backdrop-blur ${
-                      photo.frameStyle === 'arch' || photo.frameStyle === 'oval'
-                        ? 'left-1/2 -translate-x-1/2 whitespace-nowrap'
-                        : 'left-4'
-                    }`}
-                  >
-                    <Sparkles className="h-3 w-3 text-gold-600" /> {frame.badge}
-                  </div>
-
-                  <div
-                    className={`absolute inset-x-0 bottom-0 text-center ${
-                      photo.frameStyle === 'oval' ? 'px-12 pb-8 pt-4' : 'p-5'
-                    }`}
-                  >
-                    <h3 className="font-display text-lg font-bold text-gold-100 sm:text-xl">
-                      {photo.title}
-                    </h3>
-                    <p className="mt-1 font-serif text-sm italic text-ivory-100/90">
-                      “{photo.caption}”
-                    </p>
-                    <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-medium text-gold-200">
-                      <MapPin className="h-3 w-3" /> {photo.location}
-                    </div>
-                  </div>
-                </div>
-              </Tilt3DCard>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Royal Lightbox Modal */}
+      {/* Royal Lightbox Modal (supports swipe left/right on mobile) */}
       {lightboxIndex !== null && safePhotos[lightboxIndex] && (
         <div
           onClick={() => setLightboxIndex(null)}
+          onTouchStart={(e) => {
+            lightboxTouchStartX.current = e.touches[0]?.clientX ?? null;
+          }}
+          onTouchEnd={(e) => {
+            if (lightboxTouchStartX.current === null) return;
+            const endX = e.changedTouches[0]?.clientX ?? lightboxTouchStartX.current;
+            const dx = endX - lightboxTouchStartX.current;
+            if (dx <= -40 && lightboxIndex < safePhotos.length - 1) {
+              setLightboxIndex(lightboxIndex + 1);
+            } else if (dx >= 40 && lightboxIndex > 0) {
+              setLightboxIndex(lightboxIndex - 1);
+            }
+            lightboxTouchStartX.current = null;
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-maroon-950/85 p-4 backdrop-blur-md"
         >
           <div
@@ -404,10 +438,9 @@ export const PreweddingGallerySection: React.FC<Props> = ({ photos, coupleLabel 
             <div className="mt-4 flex w-full items-center justify-between gap-4 px-2">
               <button
                 type="button"
-                onClick={() =>
-                  setLightboxIndex((lightboxIndex - 1 + safePhotos.length) % safePhotos.length)
-                }
-                className="rounded-full border border-maroon-800/30 bg-white px-3.5 py-1.5 text-xs font-semibold text-maroon-900 hover:bg-maroon-800 hover:text-gold-100"
+                disabled={lightboxIndex === 0}
+                onClick={() => setLightboxIndex((i) => (i === null ? null : Math.max(0, i - 1)))}
+                className="rounded-full border border-maroon-800/30 bg-white px-3.5 py-1.5 text-xs font-semibold text-maroon-900 hover:bg-maroon-800 hover:text-gold-100 disabled:opacity-40"
               >
                 ← Prev
               </button>
@@ -421,8 +454,13 @@ export const PreweddingGallerySection: React.FC<Props> = ({ photos, coupleLabel 
               </div>
               <button
                 type="button"
-                onClick={() => setLightboxIndex((lightboxIndex + 1) % safePhotos.length)}
-                className="rounded-full border border-maroon-800/30 bg-white px-3.5 py-1.5 text-xs font-semibold text-maroon-900 hover:bg-maroon-800 hover:text-gold-100"
+                disabled={lightboxIndex === safePhotos.length - 1}
+                onClick={() =>
+                  setLightboxIndex((i) =>
+                    i === null ? null : Math.min(safePhotos.length - 1, i + 1),
+                  )
+                }
+                className="rounded-full border border-maroon-800/30 bg-white px-3.5 py-1.5 text-xs font-semibold text-maroon-900 hover:bg-maroon-800 hover:text-gold-100 disabled:opacity-40"
               >
                 Next →
               </button>

@@ -681,6 +681,12 @@ export const UpdateReceptionDetailsPage: React.FC = () => {
             </div>
           </div>
 
+          <div className="mb-3 rounded-xl border border-gold-500/30 bg-[#FFFDF8] px-3.5 py-2 text-xs text-maroon-800/85">
+            Photo <strong className="text-maroon-900">#1</strong> is displayed as the main Hero
+            portrait, and all remaining unique photos are shown one-by-one in the scroll &amp; swipe
+            Pre-Wedding Gallery below (no photo is ever repeated on the page).
+          </div>
+
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {data.preweddingPhotos.map((photo, idx) => (
               <div

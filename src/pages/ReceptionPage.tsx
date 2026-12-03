@@ -245,8 +245,21 @@ export const ReceptionPage: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
-  const hasPhotos = data.preweddingPhotos.length > 0;
-  const showGallerySection = data.sections.showGallery && hasPhotos;
+  const uniquePhotos = useMemo(() => {
+    const seen = new Set<string>();
+    return data.preweddingPhotos.filter((p) => {
+      const key = p.url.trim();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [data.preweddingPhotos]);
+
+  const heroPhoto = uniquePhotos[0] ?? null;
+  const galleryPhotos = useMemo(() => uniquePhotos.slice(1), [uniquePhotos]);
+
+  const hasPhotos = Boolean(heroPhoto);
+  const showGallerySection = data.sections.showGallery && galleryPhotos.length > 0;
   const showEveningSection = data.sections.showEvening && data.eveningHighlights.length > 0;
   const nonEmptyHosts = data.reception.hostsEn.map((h) => h.trim()).filter(Boolean);
   const nonEmptyContacts = data.reception.rsvpContactsEn.filter(
@@ -478,8 +491,8 @@ export const ReceptionPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Floating 3D Couple Pre-Wedding Photos Collage (Zoom-on-Scroll) */}
-          {data.preweddingPhotos[0] && (
+          {/* Single Unique Hero Rajwadi Arch Portrait (remaining unique photos appear in #gallery) */}
+          {heroPhoto && (
             <div
               ref={heroPortraitRef}
               className="hero-stagger relative mx-auto w-full max-w-[330px] sm:max-w-[390px] xl:max-w-[430px]"
@@ -491,8 +504,8 @@ export const ReceptionPage: React.FC = () => {
               >
                 <div className="relative aspect-[3/4] overflow-hidden rounded-t-[196px] rounded-b-[1.75rem] border border-gold-500/40">
                   <img
-                    src={data.preweddingPhotos[0].url}
-                    alt={data.preweddingPhotos[0].title}
+                    src={heroPhoto.url}
+                    alt={heroPhoto.title}
                     className="h-full w-full object-cover transition duration-1000 hover:scale-105"
                   />
                   <div
@@ -513,32 +526,6 @@ export const ReceptionPage: React.FC = () => {
                   </div>
                 </div>
               </Tilt3DCard>
-
-              {/* Floating Secondary Pre-Wedding Keepsake Polaroid (Left) */}
-              {data.preweddingPhotos[1] && (
-                <div className="hidden sm:block">
-                  <div className="absolute -bottom-6 -left-10 z-20 w-32 -rotate-6 rounded-2xl border-2 border-gold-400/80 bg-white p-1.5 shadow-2xl transition duration-500 hover:rotate-0 hover:scale-105 xl:-left-12 xl:w-36">
-                    <img
-                      src={data.preweddingPhotos[1].url}
-                      alt={data.preweddingPhotos[1].title}
-                      className="h-24 w-full rounded-xl object-cover xl:h-28"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Floating Tertiary Pre-Wedding Keepsake Polaroid (Right) */}
-              {data.preweddingPhotos[2] && (
-                <div className="hidden sm:block">
-                  <div className="absolute -right-8 top-12 z-20 w-28 rotate-6 rounded-2xl border-2 border-gold-400/80 bg-white p-1.5 shadow-2xl transition duration-500 hover:rotate-0 hover:scale-105 xl:-right-10 xl:w-32">
-                    <img
-                      src={data.preweddingPhotos[2].url}
-                      alt={data.preweddingPhotos[2].title}
-                      className="h-24 w-full rounded-xl object-cover xl:h-28"
-                    />
-                  </div>
-                </div>
-              )}
             </div>
           )}
         </div>
@@ -621,10 +608,10 @@ export const ReceptionPage: React.FC = () => {
         />
       )}
 
-      {/* SECTION 4: 3D PRE-WEDDING CHRONICLES GALLERY (WITH ZOOM-ON-SCROLL) */}
+      {/* SECTION 4: 3D PRE-WEDDING CHRONICLES GALLERY (SCROLL ONE-BY-ONE + MOBILE SWIPE) */}
       {showGallerySection && (
         <PreweddingGallerySection
-          photos={data.preweddingPhotos}
+          photos={galleryPhotos}
           coupleLabel={`${data.couple.groomFirstEn} & ${data.couple.brideFirstEn}`}
         />
       )}
