@@ -180,8 +180,16 @@ export interface RsvpSubmission {
   createdAt: string;
 }
 
+export interface ReceptionJsonBundle {
+  updatedAt: string;
+  couple: CoupleInfo;
+  reception: ReceptionDetails;
+  preweddingPhotos: PreweddingPhoto[];
+}
+
 export interface InvitationData {
   version: number;
+  updatedAt?: string;
   paperFormat: PaperFormat;
   couple: CoupleInfo;
   events: WeddingEvent[];

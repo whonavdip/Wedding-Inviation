@@ -1,0 +1,82 @@
+{
+  "updatedAt": "2026-12-03T10:30:46.440Z",
+  "couple": {
+    "groomFirstEn": "Aarav",
+    "groomFullEn": "Aarav Patel",
+    "groomParentsEn": "Son of Smt. Kavita & Late Shri Maheshbhai Patel",
+    "groomPrefixGu": "ચિ.",
+    "groomNameGu": "આરવ",
+    "groomParentsGu": "ગં.સ્વ. કવિતાબેન તથા સ્વ. મહેશભાઈ પટેલના સુપુત્ર (અમદાવાદ)",
+    "brideFirstEn": "Diya",
+    "brideFullEn": "Diya Desai",
+    "brideParentsEn": "Daughter of Smt. Meenakshi & Shri Rajeshbhai Desai",
+    "bridePrefixGu": "અ.સૌ.",
+    "brideNameGu": "દિયા",
+    "brideParentsGu": "શ્રીમતી મીનાક્ષીબેન તથા શ્રી રાજેશભાઈ દેસાઈની સુપુત્રી (વડોદરા)",
+    "familyTaglineEn": "Together with our families, we joyfully invite you to celebrate our union.",
+    "familyTaglineGu": "પટેલ અને દેસાઈ પરિવાર તરફથી હાર્દિક નિમંત્રણ",
+    "monogram": "A ♥ D"
+  },
+  "reception": {
+    "headlineEn": "The Grand Wedding Reception",
+    "subtitleEn": "An evening of royal Gujarati hospitality, music, candlelight, and celebration.",
+    "isoDateTime": "2027-02-14T19:30:00+05:30",
+    "dateDisplayEn": "Sunday, 14 February 2027",
+    "timeDisplayEn": "7:30 PM Onwards (Followed by Royal Dinner)",
+    "venueNameEn": "The Imperial Rajwadi Bagh",
+    "venueAddressEn": "Sindhu Bhavan Road, Bodakdev, Ahmedabad, Gujarat 380054",
+    "mapUrl": "https://maps.google.com/?q=Sindhu+Bhavan+Road+Ahmedabad",
+    "dressCodeEn": "Royal Indian Ethnic / Festive Bandhani & Gold",
+    "diningNoteEn": "Authentic Kathiyawadi & Royal Vegetarian Feast • Live Shehnai & Acoustic Ensemble",
+    "rsvpContactsEn": [
+      {
+        "name": "Rameshbhai Patel",
+        "relation": "Groom’s Uncle",
+        "phone": "+91 98250 11223"
+      },
+      {
+        "name": "Prashant Patel",
+        "relation": "Groom’s Brother",
+        "phone": "+91 98250 44556"
+      }
+    ],
+    "hostsEn": [
+      "The Patel & Desai Families"
+    ],
+    "blessingsQuoteEn": "Your presence and warm blessings are the greatest gift we could ask for."
+  },
+  "preweddingPhotos": [
+    {
+      "id": "pw-1",
+      "url": "/images/prewedding-palace.jpg",
+      "title": "Golden Hour at the Palace Arch",
+      "caption": "Where heritage sandstone whispered our forever.",
+      "location": "Laxmi Vilas Heritage Courtyard",
+      "frameStyle": "arch"
+    },
+    {
+      "id": "pw-2",
+      "url": "/images/prewedding-courtyard.jpg",
+      "title": "Marigold & Lantern Twilight",
+      "caption": "Walking hand-in-hand beneath warm festive lights.",
+      "location": "Adalaj Heritage Walkway",
+      "frameStyle": "keepsake"
+    },
+    {
+      "id": "pw-3",
+      "url": "/images/prewedding-portrait.jpg",
+      "title": "A Quiet Promise",
+      "caption": "Every glance holds a thousand unspoken blessings.",
+      "location": "Ahmedabad Sunset Studio",
+      "frameStyle": "oval"
+    },
+    {
+      "id": "pw-4",
+      "url": "/images/prewedding-lake.jpg",
+      "title": "Chhatri Reflections at Dusk",
+      "caption": "Diyas on the water, crimson skies, and a new beginning.",
+      "location": "Royal Lake Pavilion",
+      "frameStyle": "panoramic"
+    }
+  ]
+}

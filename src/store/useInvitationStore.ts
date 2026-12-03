@@ -8,6 +8,7 @@ import type {
   PaperFormat,
   PreweddingPhoto,
   ReceptionDetails,
+  ReceptionJsonBundle,
   RsvpSubmission,
   WeddingEvent,
 } from '../types/invitation';
@@ -39,6 +40,8 @@ interface InvitationContextValue {
   duplicateBlock: (pageId: string, blockId: string) => void;
   bringBlockLayer: (pageId: string, blockId: string, direction: 'front' | 'back') => void;
   syncMasterToKankotriPages: () => void;
+  applyReceptionBundle: (bundle: ReceptionJsonBundle) => void;
+  buildReceptionJsonPayload: () => ReceptionJsonBundle;
   addRsvp: (rsvp: Omit<RsvpSubmission, 'id' | 'createdAt'>) => void;
   exportJson: () => string;
   importJson: (raw: string) => { ok: boolean; error?: string };
@@ -87,15 +90,55 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   }, []);
 
   const commit = useCallback(
-    (updater: (prev: InvitationData) => InvitationData) => {
+    (updater: (prev: InvitationData) => InvitationData, customUpdatedAt?: string) => {
       setData((prev) => {
-        const next = updater(prev);
+        const updated = updater(prev);
+        const next: InvitationData = {
+          ...updated,
+          updatedAt: customUpdatedAt ?? new Date().toISOString(),
+        };
         persistAndBroadcast(next);
         return next;
       });
     },
     [persistAndBroadcast],
   );
+
+  // Fetch live reception-data.json on startup so GitHub/local JSON updates apply to all visitors
+  useEffect(() => {
+    let active = true;
+    fetch(`/reception-data.json?v=${Date.now()}`, { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((remote: ReceptionJsonBundle | null) => {
+        if (!active || !remote || !remote.couple || !remote.reception) return;
+        setData((prev) => {
+          const localTime = prev.updatedAt ? Date.parse(prev.updatedAt) : 0;
+          const remoteTime = remote.updatedAt ? Date.parse(remote.updatedAt) : 0;
+          // Apply remote JSON if user has no newer local edits
+          if (localTime > 0 && remoteTime <= localTime) {
+            return prev;
+          }
+          const next: InvitationData = {
+            ...prev,
+            updatedAt: remote.updatedAt || prev.updatedAt,
+            couple: { ...prev.couple, ...remote.couple },
+            reception: { ...prev.reception, ...remote.reception },
+            preweddingPhotos:
+              Array.isArray(remote.preweddingPhotos) && remote.preweddingPhotos.length > 0
+                ? remote.preweddingPhotos
+                : prev.preweddingPhotos,
+          };
+          persistAndBroadcast(next);
+          return next;
+        });
+      })
+      .catch(() => {
+        // Offline / fallback cleanly to defaultInvitation.ts
+      });
+    return () => {
+      active = false;
+    };
+  }, [persistAndBroadcast]);
 
   // Sync updates from other browser tabs (/kankotri-studio <-> /reception)
   useEffect(() => {
@@ -391,6 +434,34 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     [commit],
   );
 
+  const applyReceptionBundle = useCallback(
+    (bundle: ReceptionJsonBundle) => {
+      commit(
+        (prev) => ({
+          ...prev,
+          couple: { ...prev.couple, ...bundle.couple },
+          reception: { ...prev.reception, ...bundle.reception },
+          preweddingPhotos:
+            Array.isArray(bundle.preweddingPhotos) && bundle.preweddingPhotos.length > 0
+              ? bundle.preweddingPhotos
+              : prev.preweddingPhotos,
+        }),
+        bundle.updatedAt || new Date().toISOString(),
+      );
+    },
+    [commit],
+  );
+
+  const buildReceptionJsonPayload = useCallback(
+    (): ReceptionJsonBundle => ({
+      updatedAt: new Date().toISOString(),
+      couple: data.couple,
+      reception: data.reception,
+      preweddingPhotos: data.preweddingPhotos,
+    }),
+    [data.couple, data.reception, data.preweddingPhotos],
+  );
+
   const addRsvp = useCallback(
     (rsvp: Omit<RsvpSubmission, 'id' | 'createdAt'>) =>
       commit((prev) => ({
@@ -459,6 +530,8 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         duplicateBlock,
         bringBlockLayer,
         syncMasterToKankotriPages,
+        applyReceptionBundle,
+        buildReceptionJsonPayload,
         addRsvp,
         exportJson,
         importJson,

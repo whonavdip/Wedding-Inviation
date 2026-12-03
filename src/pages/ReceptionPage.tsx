@@ -22,6 +22,7 @@ import { RoyalThreeBackground } from '../components/reception/RoyalThreeBackgrou
 import { SaveTheDateCalendarSection } from '../components/reception/SaveTheDateCalendarSection';
 import { Tilt3DCard } from '../components/reception/Tilt3DCard';
 import { useInvitationStore } from '../store/useInvitationStore';
+import { buildIcsContent } from '../utils/imageUtils';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -182,22 +183,12 @@ export const ReceptionPage: React.FC = () => {
   };
 
   const handleDownloadCalendar = () => {
-    const start = new Date(data.reception.isoDateTime);
-    const end = new Date(start.getTime() + 4 * 60 * 60 * 1000);
-    const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-    const ics = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//Wedding Reception//Invitation//EN',
-      'BEGIN:VEVENT',
-      `DTSTART:${fmt(start)}`,
-      `DTEND:${fmt(end)}`,
-      `SUMMARY:${data.couple.groomFirstEn} & ${data.couple.brideFirstEn} — ${data.reception.headlineEn}`,
-      `LOCATION:${data.reception.venueNameEn}, ${data.reception.venueAddressEn}`,
-      `DESCRIPTION:${data.reception.subtitleEn}`,
-      'END:VEVENT',
-      'END:VCALENDAR',
-    ].join('\r\n');
+    const ics = buildIcsContent({
+      title: `${data.couple.groomFirstEn} & ${data.couple.brideFirstEn} — ${data.reception.headlineEn}`,
+      isoDateTime: data.reception.isoDateTime,
+      location: `${data.reception.venueNameEn}, ${data.reception.venueAddressEn}`,
+      description: data.reception.subtitleEn,
+    });
 
     const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
     const url = URL.createObjectURL(blob);
