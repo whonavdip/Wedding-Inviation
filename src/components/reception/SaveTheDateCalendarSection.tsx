@@ -123,18 +123,17 @@ export const SaveTheDateCalendarSection: React.FC<Props> = ({
       if (stageRef.current) {
         gsap.fromTo(
           stageRef.current,
-          { scale: 0.86, y: 50, rotateX: 12, opacity: 0.5 },
+          { scale: 0.95, y: 28, opacity: 0.85 },
           {
             scale: 1,
             y: 0,
-            rotateX: 0,
             opacity: 1,
             ease: 'power2.out',
             scrollTrigger: {
               trigger: stageRef.current,
               start: 'top 92%',
-              end: 'center 58%',
-              scrub: 0.85,
+              end: 'center 62%',
+              scrub: 0.75,
             },
           },
         );
@@ -144,9 +143,14 @@ export const SaveTheDateCalendarSection: React.FC<Props> = ({
     return () => ctx.revert();
   }, []);
 
-  // Animate 3D Calendar Flip & Zoom when unlocked
+  // Animate 3D Calendar Flip & Zoom when unlocked and refresh downstream triggers
   useEffect(() => {
-    if (!unlocked || !unlockedCalRef.current) return;
+    const refreshId = window.requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+    });
+    if (!unlocked || !unlockedCalRef.current) {
+      return () => window.cancelAnimationFrame(refreshId);
+    }
     gsap.fromTo(
       unlockedCalRef.current,
       { rotateY: -90, scale: 0.82, opacity: 0 },
@@ -164,6 +168,7 @@ export const SaveTheDateCalendarSection: React.FC<Props> = ({
       { scale: 0.45, rotate: -20 },
       { scale: 1.12, rotate: 0, duration: 0.8, delay: 0.25, ease: 'elastic.out(1, 0.55)' },
     );
+    return () => window.cancelAnimationFrame(refreshId);
   }, [unlocked]);
 
   const handleUnlock = () => {

@@ -187,7 +187,23 @@ export const ReceptionPage: React.FC = () => {
       );
     }, pageRef);
 
-    return () => ctx.revert();
+    let rafRefresh = 0;
+    const ro =
+      typeof ResizeObserver !== 'undefined' && pageRef.current
+        ? new ResizeObserver(() => {
+            window.cancelAnimationFrame(rafRefresh);
+            rafRefresh = window.requestAnimationFrame(() => ScrollTrigger.refresh());
+          })
+        : null;
+    if (ro && pageRef.current) {
+      ro.observe(pageRef.current);
+    }
+
+    return () => {
+      window.cancelAnimationFrame(rafRefresh);
+      ro?.disconnect();
+      ctx.revert();
+    };
   }, []);
 
   // Blessing Petals Shower
@@ -292,7 +308,7 @@ export const ReceptionPage: React.FC = () => {
   return (
     <div
       ref={pageRef}
-      className="relative min-h-screen overflow-x-hidden bg-gradient-to-b from-[#FFFDF9] via-[#FDF3E3] to-[#F8E9CF] text-maroon-950"
+      className="relative min-h-screen overflow-x-clip bg-gradient-to-b from-[#FFFDF9] via-[#FDF3E3] to-[#F8E9CF] text-maroon-950"
     >
       {/* 3D WebGL Floating Champagne-Gold Mandala & Sunlit Particles */}
       <RoyalThreeBackground variant="light" />

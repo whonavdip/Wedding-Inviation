@@ -12,6 +12,7 @@ export const Tilt3DCard: React.FC<Props> = ({ children, className = '', intensit
   const [glare, setGlare] = useState({ x: 50, y: 50, opacity: 0 });
 
   const handleMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') return;
     const el = cardRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
