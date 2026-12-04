@@ -113,7 +113,7 @@
   ],
  
   "sections": {
-    "showCouple": true,
+    "showCouple": false,
     "showDateReveal": true,
     "showGallery": true,
     "showEvening": false,
