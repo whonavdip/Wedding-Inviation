@@ -17,13 +17,26 @@ import type {
   ReceptionJsonBundle,
   ReceptionSectionsConfig,
   RsvpSubmission,
-  TriviaQuestion,
   WeddingEvent,
 } from '../types/invitation';
 
 const STORAGE_KEY = 'gujarati_kankotri_invitation_v1';
 const REMOTE_HASH_KEY = 'gujarati_kankotri_remote_hash_v1';
 const CHANNEL_NAME = 'gujarati_kankotri_sync_channel';
+
+function normalizeSections(
+  raw?: Partial<ReceptionSectionsConfig> | null,
+): ReceptionSectionsConfig {
+  if (!raw) return DEFAULT_INVITATION_DATA.sections;
+  return {
+    showCouple: Boolean(raw.showCouple),
+    showDateReveal: Boolean(raw.showDateReveal),
+    showGallery: Boolean(raw.showGallery),
+    showEvening: Boolean(raw.showEvening),
+    showVenue: Boolean(raw.showVenue),
+    showRsvp: Boolean(raw.showRsvp),
+  };
+}
 
 function hashText(str: string): string {
   let h = 5381;
@@ -82,7 +95,6 @@ interface InvitationContextValue {
   addEveningItem: (item: EveningHighlight) => void;
   updateEveningItem: (id: string, patch: Partial<EveningHighlight>) => void;
   deleteEveningItem: (id: string) => void;
-  updateTriviaQuestions: (questions: TriviaQuestion[]) => void;
   addEvent: (event: WeddingEvent) => void;
   updateEvent: (id: string, patch: Partial<WeddingEvent>) => void;
   deleteEvent: (id: string) => void;
@@ -132,10 +144,7 @@ function loadInitialData(): InvitationData {
       eveningHighlights: Array.isArray(parsed.eveningHighlights)
         ? parsed.eveningHighlights
         : DEFAULT_INVITATION_DATA.eveningHighlights,
-      sections: { ...DEFAULT_INVITATION_DATA.sections, ...(parsed.sections || {}) },
-      triviaQuestions: Array.isArray(parsed.triviaQuestions)
-        ? parsed.triviaQuestions
-        : DEFAULT_INVITATION_DATA.triviaQuestions,
+      sections: normalizeSections(parsed.sections),
     };
   } catch {
     return DEFAULT_INVITATION_DATA;
@@ -210,16 +219,11 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             preweddingPhotos: Array.isArray(remote.preweddingPhotos)
               ? remote.preweddingPhotos
               : prev.preweddingPhotos,
-            // Respect omitted or empty eveningHighlights in reception-data.json
+            // Respect omitted or empty eveningHighlights and omitted (false) sections in reception-data.json
             eveningHighlights: Array.isArray(remote.eveningHighlights)
               ? remote.eveningHighlights
               : [],
-            sections: remote.sections
-              ? { ...DEFAULT_INVITATION_DATA.sections, ...remote.sections }
-              : prev.sections,
-            triviaQuestions: Array.isArray(remote.triviaQuestions)
-              ? remote.triviaQuestions
-              : prev.triviaQuestions,
+            sections: remote.sections ? normalizeSections(remote.sections) : prev.sections,
           };
           persistAndBroadcast(next);
           return next;
@@ -559,12 +563,6 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     [commit],
   );
 
-  const updateTriviaQuestions = useCallback(
-    (triviaQuestions: TriviaQuestion[]) =>
-      commit((prev) => ({ ...prev, triviaQuestions })),
-    [commit],
-  );
-
   const applyReceptionBundle = useCallback(
     (bundle: ReceptionJsonBundle) => {
       commit(
@@ -578,12 +576,7 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           eveningHighlights: Array.isArray(bundle.eveningHighlights)
             ? bundle.eveningHighlights
             : [],
-          sections: bundle.sections
-            ? { ...DEFAULT_INVITATION_DATA.sections, ...bundle.sections }
-            : prev.sections,
-          triviaQuestions: Array.isArray(bundle.triviaQuestions)
-            ? bundle.triviaQuestions
-            : prev.triviaQuestions,
+          sections: bundle.sections ? normalizeSections(bundle.sections) : prev.sections,
         }),
         bundle.updatedAt || new Date().toISOString(),
       );
@@ -591,25 +584,20 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     [commit],
   );
 
-  const buildReceptionJsonPayload = useCallback(
-    (): ReceptionJsonBundle => ({
+  const buildReceptionJsonPayload = useCallback((): ReceptionJsonBundle => {
+    const activeSections: Partial<ReceptionSectionsConfig> = {};
+    (Object.keys(data.sections) as Array<keyof ReceptionSectionsConfig>).forEach((key) => {
+      if (data.sections[key]) activeSections[key] = true;
+    });
+    return {
       updatedAt: new Date().toISOString(),
       couple: data.couple,
       reception: data.reception,
       preweddingPhotos: data.preweddingPhotos,
-      eveningHighlights: data.eveningHighlights,
-      sections: data.sections,
-      triviaQuestions: data.triviaQuestions,
-    }),
-    [
-      data.couple,
-      data.reception,
-      data.preweddingPhotos,
-      data.eveningHighlights,
-      data.sections,
-      data.triviaQuestions,
-    ],
-  );
+      ...(data.eveningHighlights.length > 0 ? { eveningHighlights: data.eveningHighlights } : {}),
+      sections: activeSections,
+    };
+  }, [data.couple, data.reception, data.preweddingPhotos, data.eveningHighlights, data.sections]);
 
   const syncFromGitHubRestApi = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
     try {
@@ -694,7 +682,6 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         addEveningItem,
         updateEveningItem,
         deleteEveningItem,
-        updateTriviaQuestions,
         addEvent,
         updateEvent,
         deleteEvent,

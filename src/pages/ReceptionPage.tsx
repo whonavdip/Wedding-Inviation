@@ -351,7 +351,7 @@ export const ReceptionPage: React.FC = () => {
       )}
 
       {/* Floating Sunlit Royal Navbar (No Studio Link) */}
-      <nav className="sticky top-0 z-40 border-b border-gold-500/30 bg-[#FFFDF8]/88 backdrop-blur-md">
+      <nav className="sticky top-0 z-40 border-b border-gold-500/30 bg-[#FFFDF8]/95 shadow-sm backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 2xl:max-w-[1400px]">
           <a href="#hero" className="flex items-center gap-2.5">
             {data.couple.monogram.trim() && (
@@ -463,7 +463,11 @@ export const ReceptionPage: React.FC = () => {
             {data.sections.showDateReveal && (
               <div className="hero-stagger mt-7 inline-flex items-center gap-2 rounded-full border border-gold-500/50 bg-white/85 px-4 py-2 text-xs font-semibold text-maroon-800 shadow-sm backdrop-blur">
                 <Sparkles className="h-3.5 w-3.5 text-gold-600" />
-                <span>When &amp; where? Scroll down to unlock the secret date</span>
+                <span>
+                  {data.reception.dateDisplayEn.trim()
+                    ? data.reception.dateDisplayEn
+                    : 'Join us in celebrating our Reception evening'}
+                </span>
               </div>
             )}
 
@@ -477,7 +481,7 @@ export const ReceptionPage: React.FC = () => {
                   href="#save-the-date"
                   className="flex min-h-[46px] items-center gap-2 rounded-full bg-gradient-to-r from-maroon-800 via-maroon-700 to-maroon-800 px-6 py-3 text-xs font-bold uppercase tracking-widest text-gold-100 shadow-lg shadow-maroon-800/25 transition hover:scale-105"
                 >
-                  <span>Scroll to Reveal Date</span>
+                  <span>Save The Date</span>
                   <ArrowDown className="h-3.5 w-3.5 animate-bounce text-gold-300" />
                 </a>
               ) : data.sections.showVenue ? (
@@ -612,15 +616,13 @@ export const ReceptionPage: React.FC = () => {
         </section>
       )}
 
-      {/* SECTION 3: RANDOMIZED 3D SURPRISE DATE REVEAL & CALENDAR */}
+      {/* SECTION 3: SAVE THE DATE, COUNTDOWN & CALENDAR LINKS */}
       {data.sections.showDateReveal && (
         <SaveTheDateCalendarSection
           reception={data.reception}
           coupleTitle={`${data.couple.groomFirstEn} & ${data.couple.brideFirstEn}`}
-          monogram={data.couple.monogram}
           countdown={countdown}
           onDownloadIcs={handleDownloadCalendar}
-          onCelebrate={triggerBlessings}
         />
       )}
 

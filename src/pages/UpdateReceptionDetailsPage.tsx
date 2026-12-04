@@ -795,7 +795,7 @@ export const UpdateReceptionDetailsPage: React.FC = () => {
               {(
                 [
                   { key: 'showCouple', label: 'The Couple' },
-                  { key: 'showDateReveal', label: 'Date Reveal Game' },
+                  { key: 'showDateReveal', label: 'Save The Date & Countdown' },
                   { key: 'showGallery', label: 'Pre-Wedding Photos' },
                   { key: 'showEvening', label: 'Evening Flow' },
                   { key: 'showVenue', label: 'Venue & Map' },

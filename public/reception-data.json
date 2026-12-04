@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-03T16:28:00.000Z",
+  "updatedAt": "2026-12-04T05:00:00.000Z",
   "couple": {
     "groomFirstEn": "Navdip",
     "groomFullEn": "Navdip Tundiya",
@@ -113,40 +113,8 @@
   ],
  
   "sections": {
-    "showCouple": false,
     "showDateReveal": true,
     "showGallery": true,
-    "showEvening": false,
-    "showVenue": true,
-    "showRsvp": false
-  },
-  "triviaQuestions": [
-    {
-      "q": "Where did Navdip & Mittal first meet?",
-      "options": [
-        "Over filter coffee in Ahmedabad",
-        "At a friend’s Garba night",
-        "Through family introductions"
-      ],
-      "reaction": "Sweet memories! Every great story starts with a smile."
-    },
-    {
-      "q": "Who took longer to get ready for the pre-wedding shoot?",
-      "options": [
-        "Definitely the Groom!",
-        "The Bride — perfecting her outfit!",
-        "Both arrived fashionably late"
-      ],
-      "reaction": "Haha, worth every single minute for those portraits!"
-    },
-    {
-      "q": "What is the highlight of our Reception evening?",
-      "options": [
-        "Celebrating & dining with YOU!",
-        "Live music & joyful memories",
-        "Candid family photos on stage"
-      ],
-      "reaction": "All of the above — especially celebrating with you!"
-    }
-  ]
+    "showVenue": true
+  }
 }

@@ -538,43 +538,13 @@ export const DEFAULT_EVENING_HIGHLIGHTS: InvitationData['eveningHighlights'] = [
 ];
 
 export const DEFAULT_SECTIONS_CONFIG: InvitationData['sections'] = {
-  showCouple: true,
+  showCouple: false,
   showDateReveal: true,
   showGallery: true,
-  showEvening: true,
+  showEvening: false,
   showVenue: true,
-  showRsvp: true,
+  showRsvp: false,
 };
-
-export const DEFAULT_TRIVIA_QUESTIONS: InvitationData['triviaQuestions'] = [
-  {
-    q: 'Where did Navdip & Mittal first meet?',
-    options: [
-      'Over filter coffee in Ahmedabad',
-      'At a friend’s Garba night',
-      'Through family introductions',
-    ],
-    reaction: 'Sweet memories! Every great story starts with a smile.',
-  },
-  {
-    q: 'Who took longer to get ready for the pre-wedding shoot?',
-    options: [
-      'Definitely the Groom!',
-      'The Bride — perfecting her outfit!',
-      'Both arrived fashionably late',
-    ],
-    reaction: 'Haha, worth every single minute for those portraits!',
-  },
-  {
-    q: 'What is the highlight of our Reception evening?',
-    options: [
-      'Celebrating & dining with YOU!',
-      'Live music & joyful memories',
-      'Candid family photos on stage',
-    ],
-    reaction: 'All of the above — especially celebrating with you!',
-  },
-];
 
 export const DEFAULT_INVITATION_DATA: InvitationData = {
   version: 1,
@@ -585,7 +555,6 @@ export const DEFAULT_INVITATION_DATA: InvitationData = {
   preweddingPhotos: DEFAULT_PREWEDDING_PHOTOS,
   eveningHighlights: DEFAULT_EVENING_HIGHLIGHTS,
   sections: DEFAULT_SECTIONS_CONFIG,
-  triviaQuestions: DEFAULT_TRIVIA_QUESTIONS,
   pages: buildPagesFromWeddingData(DEFAULT_COUPLE, DEFAULT_RECEPTION),
   rsvps: [
     {

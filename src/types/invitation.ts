@@ -188,12 +188,6 @@ export interface ReceptionSectionsConfig {
   showRsvp: boolean;
 }
 
-export interface TriviaQuestion {
-  q: string;
-  options: string[];
-  reaction: string;
-}
-
 export interface RsvpSubmission {
   id: string;
   guestName: string;
@@ -209,8 +203,7 @@ export interface ReceptionJsonBundle {
   reception: ReceptionDetails;
   preweddingPhotos: PreweddingPhoto[];
   eveningHighlights?: EveningHighlight[];
-  sections?: ReceptionSectionsConfig;
-  triviaQuestions?: TriviaQuestion[];
+  sections?: Partial<ReceptionSectionsConfig>;
 }
 
 export interface InvitationData {
@@ -223,7 +216,6 @@ export interface InvitationData {
   preweddingPhotos: PreweddingPhoto[];
   eveningHighlights: EveningHighlight[];
   sections: ReceptionSectionsConfig;
-  triviaQuestions: TriviaQuestion[];
   pages: KankotriPage[];
   rsvps: RsvpSubmission[];
 }
