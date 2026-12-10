@@ -456,20 +456,23 @@ export const KankotriStudioPage: React.FC = () => {
   const handleDownloadEnvelopePdf = async () => {
     try {
       const envelopePage =
-        data.pages.find((p) => p.pageFormat === 'envelope-9x12') || data.pages[0];
+        data.pages.find(
+          (p) => p.pageFormat === 'envelope-with-flap' || p.pageFormat === 'envelope-9x12',
+        ) || data.pages[0];
       const el = envelopePage ? exportPageRefs.current[envelopePage.id] : null;
       if (!el || !envelopePage) {
         notify('Envelope Main Page not found.');
         return;
       }
-      setExportStatus('Exporting 9"×12" Envelope...');
+      const envFormat = envelopePage.pageFormat || 'envelope-with-flap';
+      setExportStatus('Exporting Envelope PDF...');
       await exportKankotriPdf(
         [el],
-        'envelope-9x12',
-        `Envelope-9x12-${data.couple.groomFirstEn}-${data.couple.brideFirstEn}.pdf`,
+        envFormat,
+        `Envelope-${envFormat === 'envelope-with-flap' ? '9x14.5-with-Flap' : '9x12'}-${data.couple.groomFirstEn}-${data.couple.brideFirstEn}.pdf`,
       );
       setExportStatus(null);
-      notify('9"×12" Envelope PDF downloaded!');
+      notify('Envelope PDF downloaded!');
     } catch (err) {
       setExportStatus(null);
       notify(err instanceof Error ? err.message : 'Envelope PDF export failed');
@@ -896,6 +899,7 @@ export const KankotriStudioPage: React.FC = () => {
                   }
                   className="w-full rounded border border-gold-500/25 bg-maroon-950 px-2 py-1.5 text-[11px] text-ivory-100"
                 >
+                  <option value="envelope-with-flap">Envelope 9"×12" + Top Flap (9"×14.5")</option>
                   <option value="envelope-9x12">Envelope Main Page (9" × 12")</option>
                   <option value="sheet-8.5x12">Inside Single Page (8.5" × 12")</option>
                   <option value="a5">A5 Portrait</option>

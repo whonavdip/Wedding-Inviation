@@ -1,5 +1,5 @@
 import React from 'react';
-import type { BorderStyle, MotifKind, PageBackground } from '../../types/invitation';
+import type { BorderStyle, MotifKind, PageBackground, PaperFormat } from '../../types/invitation';
 
 interface MotifProps {
   kind: MotifKind;
@@ -718,13 +718,17 @@ export function getPageBackgroundClasses(
 export const PageBorderOverlay: React.FC<{
   borderStyle: BorderStyle;
   accentHex: string;
-}> = ({ borderStyle, accentHex }) => {
+  paperFormat?: PaperFormat;
+}> = ({ borderStyle, accentHex, paperFormat }) => {
   if (borderStyle === 'envelope-gold-window') {
-    // Mirrors the physical 9"x12" envelope cover (20261209_233130.heic) + Top Closing Flap (Image 3 & 4):
-    // Envelope closes from the UPPER horizontal flap (~18.5% height); Ganesha cutout sits left-of-center below it.
+    const withFlap = paperFormat === 'envelope-with-flap';
+    const vh = withFlap ? 967 : 800;
+    const flapH = 167; // 2.5" top flap extension above full 9"x12" (600x800) Main Page
+    const holeCy = withFlap ? flapH + 348 : 348; // 43.5% inside the 12" Main Page body
+
     return (
       <svg
-        viewBox="0 0 600 800"
+        viewBox={`0 0 600 ${vh}`}
         preserveAspectRatio="none"
         className="pointer-events-none absolute inset-0 h-full w-full"
       >
@@ -737,27 +741,25 @@ export const PageBorderOverlay: React.FC<{
           </linearGradient>
         </defs>
 
-        {/* Top Horizontal Envelope Closing Flap Fold Crease (envelope closes from upper side) */}
-        <rect
-          x="0"
-          y="0"
-          width="600"
-          height="148"
-          fill="rgba(184, 139, 35, 0.045)"
-        />
-        <line
-          x1="0"
-          y1="148"
-          x2="600"
-          y2="148"
-          stroke="#B88B23"
-          strokeWidth="1.2"
-          strokeDasharray="6 5"
-          opacity="0.52"
-        />
+        {/* Extra Top Horizontal Closing Flap (above the 9"x12" Main Page) */}
+        {withFlap && (
+          <>
+            <rect x="0" y="0" width="600" height={flapH} fill="rgba(184, 139, 35, 0.045)" />
+            <line
+              x1="0"
+              y1={flapH}
+              x2="600"
+              y2={flapH}
+              stroke="#B88B23"
+              strokeWidth="1.2"
+              strokeDasharray="6 5"
+              opacity="0.55"
+            />
+          </>
+        )}
 
-        {/* Physical Die-Cut Plastic Ganesha Idol Hole + Gold Floral Frame (shifted slightly left as in 20261209_233130) */}
-        <g transform="translate(248, 326)">
+        {/* Physical Die-Cut Plastic Ganesha Idol Hole + Gold Floral Frame inside 9"x12" Main Page */}
+        <g transform={`translate(252, ${holeCy})`}>
           {/* Outer scalloped floral petals on 4 sides (Top, Right, Bottom, Left) */}
           {[0, 90, 180, 270].map((rot) => (
             <g key={rot} transform={`rotate(${rot})`}>

@@ -1,4 +1,5 @@
 export type PaperFormat =
+  | 'envelope-with-flap'
   | 'envelope-9x12'
   | 'sheet-8.5x12'
   | 'spread-17x12'

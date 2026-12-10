@@ -7,12 +7,19 @@ export const PAPER_DIMENSIONS: Record<
   PaperFormat,
   { widthPx: number; heightPx: number; pdfWidthMm: number; pdfHeightMm: number; label: string }
 > = {
+  'envelope-with-flap': {
+    widthPx: 600,
+    heightPx: 967,
+    pdfWidthMm: 228.6,
+    pdfHeightMm: 368.3,
+    label: 'Envelope 9×12 in + Top Flap (9×14.5 in)',
+  },
   'envelope-9x12': {
     widthPx: 600,
     heightPx: 800,
     pdfWidthMm: 228.6,
     pdfHeightMm: 304.8,
-    label: 'Envelope 9×12 in (228.6×304.8 mm)',
+    label: 'Envelope 9×12 in (Main Panel Only)',
   },
   'sheet-8.5x12': {
     widthPx: 567,
@@ -757,17 +764,20 @@ export const KankotriPageRenderer: React.FC<Props> = ({
         />
 
         {/* Ornate Page Frame */}
-        <PageBorderOverlay borderStyle={page.borderStyle} accentHex={accentHex} />
+        <PageBorderOverlay
+          borderStyle={page.borderStyle}
+          accentHex={accentHex}
+          paperFormat={resolvedFormat}
+        />
 
-        {/* Non-print placement label inside the 9x12 Ganesha Cutout Hole */}
+        {/* Non-print placement label inside the Ganesha Cutout Hole */}
         {page.borderStyle === 'envelope-gold-window' && interactive && showGuides && (
           <div
-            style={{
-              left: '27%',
-              top: '30%',
-              width: '28.5%',
-              height: '21.5%',
-            }}
+            style={
+              resolvedFormat === 'envelope-with-flap'
+                ? { left: '27.5%', top: '44.5%', width: '28.5%', height: '17.8%' }
+                : { left: '27.5%', top: '32.5%', width: '28.5%', height: '21.5%' }
+            }
             className="no-print pointer-events-none absolute z-10 flex flex-col items-center justify-center rounded border border-dashed border-maroon-700/35 px-2 text-center"
           >
             <span className="font-gujaratiSerif text-[11px] font-bold text-maroon-800/75">

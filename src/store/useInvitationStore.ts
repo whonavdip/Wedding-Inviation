@@ -20,8 +20,8 @@ import type {
   WeddingEvent,
 } from '../types/invitation';
 
-const STORAGE_KEY = 'gujarati_kankotri_invitation_v4';
-const REMOTE_HASH_KEY = 'gujarati_kankotri_remote_hash_v4';
+const STORAGE_KEY = 'gujarati_kankotri_invitation_v5';
+const REMOTE_HASH_KEY = 'gujarati_kankotri_remote_hash_v5';
 const CHANNEL_NAME = 'gujarati_kankotri_sync_channel';
 
 function normalizeSections(
