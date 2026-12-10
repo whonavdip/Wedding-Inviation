@@ -412,7 +412,7 @@ export function buildPagesFromWeddingData(
           type: 'text',
           label: 'ટહુકો (Children Invite & Kids Names)',
           x: 7,
-          y: 62.5,
+          y: 63.5,
           width: 86,
           zIndex: 3,
           text: ':: લાડકવાયાનો સાદ ::',

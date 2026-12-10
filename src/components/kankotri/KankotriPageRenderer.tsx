@@ -611,7 +611,7 @@ export const KankotriPageRenderer: React.FC<Props> = ({
                     </div>
                   )}
                   {block.familyLayout === 'paired-2col' ? (
-                    <div className="flex flex-col gap-0.5 text-left">
+                    <div className="flex flex-col gap-1 text-left">
                       {grp.lines.map((line, idx) => {
                         const [leftCol, rightCol = ''] = line.split('|').map((part) => part.trim());
                         return (
@@ -620,12 +620,12 @@ export const KankotriPageRenderer: React.FC<Props> = ({
                             className="grid grid-cols-2 gap-x-3"
                             style={{
                               fontSize: `${Math.max(8, Math.round(s.fontSize * 0.85))}px`,
-                              lineHeight: 1.45,
+                              lineHeight: 1.62,
                               opacity: 0.94,
                             }}
                           >
-                            <div className="truncate">{renderTextWithClickablePhones(leftCol)}</div>
-                            <div className="truncate">{renderTextWithClickablePhones(rightCol)}</div>
+                            <div className="break-words py-[0.5px]">{renderTextWithClickablePhones(leftCol)}</div>
+                            <div className="break-words py-[0.5px]">{renderTextWithClickablePhones(rightCol)}</div>
                           </div>
                         );
                       })}
@@ -649,11 +649,7 @@ export const KankotriPageRenderer: React.FC<Props> = ({
           </div>
         );
 
-      case 'venue': {
-        const directionsUrl = buildGoogleMapsDirectionsUrl(
-          `${block.venueName || ''} ${block.venueAddress || ''}`.trim(),
-          block.venueMapUrl,
-        );
+      case 'venue':
         return (
           <div style={commonTextStyle}>
             {block.venueHeading && (
@@ -700,35 +696,8 @@ export const KankotriPageRenderer: React.FC<Props> = ({
                 {renderTextWithClickablePhones(block.venueNote)}
               </div>
             )}
-            {directionsUrl && (
-              <div style={{ marginTop: 7 }}>
-                <a
-                  href={directionsUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  data-pdf-link={directionsUrl}
-                  onClick={(e) => {
-                    if (interactive) e.preventDefault();
-                  }}
-                  style={{
-                    display: 'inline-block',
-                    fontSize: `${Math.max(10, Math.round(s.fontSize * 0.82))}px`,
-                    fontWeight: 700,
-                    color: isDark ? '#F6E3A8' : '#7A1626',
-                    border: `1px solid ${isDark ? '#D4AF37' : '#92691B'}`,
-                    backgroundColor: isDark ? 'rgba(212,175,55,0.14)' : 'rgba(138,28,57,0.08)',
-                    borderRadius: '999px',
-                    padding: '3px 10px',
-                    textDecoration: 'none',
-                  }}
-                >
-                  📍 નકશામાં દિશા જુઓ (Google Maps Directions)
-                </a>
-              </div>
-            )}
           </div>
         );
-      }
 
       case 'badge':
         return (
