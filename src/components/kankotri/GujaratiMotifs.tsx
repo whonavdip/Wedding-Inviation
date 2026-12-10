@@ -720,8 +720,8 @@ export const PageBorderOverlay: React.FC<{
   accentHex: string;
 }> = ({ borderStyle, accentHex }) => {
   if (borderStyle === 'envelope-gold-window') {
-    // Mirrors the physical 9"x12" envelope cover (20261209_233130.heic):
-    // Right closing flap (~15% right edge) shifts the centered Ganesha cutout hole slightly left (~42% X)
+    // Mirrors the physical 9"x12" envelope cover (20261209_233130.heic) + Top Closing Flap (Image 3 & 4):
+    // Envelope closes from the UPPER horizontal flap (~18.5% height); Ganesha cutout sits left-of-center below it.
     return (
       <svg
         viewBox="0 0 600 800"
@@ -737,43 +737,43 @@ export const PageBorderOverlay: React.FC<{
           </linearGradient>
         </defs>
 
-        {/* Right-side Envelope Closing Flap Fold Crease (~15% strip at right edge) */}
+        {/* Top Horizontal Envelope Closing Flap Fold Crease (envelope closes from upper side) */}
+        <rect
+          x="0"
+          y="0"
+          width="600"
+          height="148"
+          fill="rgba(184, 139, 35, 0.045)"
+        />
         <line
-          x1="506"
-          y1="0"
-          x2="506"
-          y2="800"
+          x1="0"
+          y1="148"
+          x2="600"
+          y2="148"
           stroke="#B88B23"
           strokeWidth="1.2"
           strokeDasharray="6 5"
-          opacity="0.48"
-        />
-        <rect
-          x="506"
-          y="0"
-          width="94"
-          height="800"
-          fill="rgba(184, 139, 35, 0.045)"
+          opacity="0.52"
         />
 
-        {/* Physical Die-Cut Ganesha Idol Hole + Gold Floral Frame shifted left to match 20261209_233130 */}
-        <g transform="translate(252, 336)">
+        {/* Physical Die-Cut Plastic Ganesha Idol Hole + Gold Floral Frame (shifted slightly left as in 20261209_233130) */}
+        <g transform="translate(248, 326)">
           {/* Outer scalloped floral petals on 4 sides (Top, Right, Bottom, Left) */}
           {[0, 90, 180, 270].map((rot) => (
             <g key={rot} transform={`rotate(${rot})`}>
               <path
-                d="M-66 -98 C-64 -134, -26 -145, -4 -114 C-14 -130, 0 -152, 0 -152 C0 -152, 14 -130, 4 -114 C26 -145, 64 -134, 66 -98"
+                d="M-64 -94 C-62 -128, -25 -139, -4 -109 C-13 -124, 0 -145, 0 -145 C0 -145, 13 -124, 4 -109 C25 -139, 62 -128, 64 -94"
                 fill="rgba(250, 246, 236, 0.88)"
                 stroke="url(#foilGoldGrad)"
                 strokeWidth="2.3"
               />
               <path
-                d="M-55 -102 C-52 -125, -24 -132, -7 -109 M55 -102 C52 -125, 24 -132, 7 -109"
+                d="M-53 -98 C-50 -120, -23 -127, -7 -105 M53 -98 C50 -120, 23 -127, 7 -105"
                 fill="none"
                 stroke="url(#foilGoldGrad)"
                 strokeWidth="1.1"
               />
-              <circle cx="0" cy="-154" r="2.8" fill="#B88B23" />
+              <circle cx="0" cy="-147" r="2.8" fill="#B88B23" />
             </g>
           ))}
 
@@ -781,13 +781,13 @@ export const PageBorderOverlay: React.FC<{
           {[45, 135, 225, 315].map((rot) => (
             <g key={rot} transform={`rotate(${rot})`}>
               <path
-                d="M-16 -126 L0 -150 L16 -126"
+                d="M-15 -121 L0 -144 L15 -121"
                 fill="none"
                 stroke="url(#foilGoldGrad)"
                 strokeWidth="1.6"
               />
               <path
-                d="M-9 -130 L0 -145 L9 -130 M0 -128 V-149"
+                d="M-8 -125 L0 -139 L8 -125 M0 -123 V-143"
                 fill="none"
                 stroke="url(#foilGoldGrad)"
                 strokeWidth="1"
@@ -795,21 +795,21 @@ export const PageBorderOverlay: React.FC<{
             </g>
           ))}
 
-          {/* Double Gold Square Window Frame (Cutout Hole Area — kept clear of print) */}
+          {/* Double Gold Square Window Frame (Cutout Hole Area — Plastic Ganesha Idol Only) */}
           <rect
-            x="-98"
-            y="-98"
-            width="196"
-            height="196"
+            x="-94"
+            y="-94"
+            width="188"
+            height="188"
             fill="rgba(232, 225, 210, 0.35)"
             stroke="url(#foilGoldGrad)"
             strokeWidth="3"
           />
           <rect
-            x="-90"
-            y="-90"
-            width="180"
-            height="180"
+            x="-86"
+            y="-86"
+            width="172"
+            height="172"
             fill="none"
             stroke="url(#foilGoldGrad)"
             strokeWidth="1.3"

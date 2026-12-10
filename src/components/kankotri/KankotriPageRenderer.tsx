@@ -765,16 +765,16 @@ export const KankotriPageRenderer: React.FC<Props> = ({
             style={{
               left: '27%',
               top: '30%',
-              width: '30%',
-              height: '24%',
+              width: '28.5%',
+              height: '21.5%',
             }}
             className="no-print pointer-events-none absolute z-10 flex flex-col items-center justify-center rounded border border-dashed border-maroon-700/35 px-2 text-center"
           >
             <span className="font-gujaratiSerif text-[11px] font-bold text-maroon-800/75">
-              શ્રી ગણેશજી મૂર્તિ કટ-આઉટ
+              શ્રી ગણેશજી મૂર્તિ સ્થાન
             </span>
             <span className="mt-0.5 text-[9px] font-medium text-maroon-800/60">
-              Physical Cutout Hole (Leave Clear)
+              Plastic Ganesha Idol Only (Keep Clear)
             </span>
           </div>
         )}
