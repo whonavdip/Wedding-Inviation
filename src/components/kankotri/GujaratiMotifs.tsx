@@ -724,7 +724,10 @@ export const PageBorderOverlay: React.FC<{
     const withFlap = paperFormat === 'envelope-with-flap';
     const vh = withFlap ? 967 : 800;
     const flapH = 167; // 2.5" top flap extension above full 9"x12" (600x800) Main Page
-    const holeCy = withFlap ? flapH + 348 : 348; // 43.5% inside the 12" Main Page body
+    // Calibrated directly from physical 9"x12" photo grid (20261209_233130.heic):
+    // Horizontal center = 40.8% (245/600), Vertical center inside 12" panel = 49.4% (395/800), Square = 162x162 (27% width)
+    const holeCx = 245;
+    const holeCy = withFlap ? flapH + 395 : 395;
 
     return (
       <svg
@@ -759,23 +762,23 @@ export const PageBorderOverlay: React.FC<{
         )}
 
         {/* Physical Die-Cut Plastic Ganesha Idol Hole + Gold Floral Frame inside 9"x12" Main Page */}
-        <g transform={`translate(252, ${holeCy})`}>
-          {/* Outer scalloped floral petals on 4 sides (Top, Right, Bottom, Left) */}
+        <g transform={`translate(${holeCx}, ${holeCy})`}>
+          {/* Outer scalloped floral petals on 4 sides (Top, Right, Bottom, Left) scaled around 162x162 square */}
           {[0, 90, 180, 270].map((rot) => (
             <g key={rot} transform={`rotate(${rot})`}>
               <path
-                d="M-64 -94 C-62 -128, -25 -139, -4 -109 C-13 -124, 0 -145, 0 -145 C0 -145, 13 -124, 4 -109 C25 -139, 62 -128, 64 -94"
+                d="M-56 -81 C-54 -113, -22 -123, -4 -95 C-12 -109, 0 -132, 0 -132 C0 -132, 12 -109, 4 -95 C22 -123, 54 -113, 56 -81"
                 fill="rgba(250, 246, 236, 0.88)"
                 stroke="url(#foilGoldGrad)"
-                strokeWidth="2.3"
+                strokeWidth="2.1"
               />
               <path
-                d="M-53 -98 C-50 -120, -23 -127, -7 -105 M53 -98 C50 -120, 23 -127, 7 -105"
+                d="M-46 -85 C-44 -105, -20 -112, -6 -92 M46 -85 C44 -105, 20 -112, 6 -92"
                 fill="none"
                 stroke="url(#foilGoldGrad)"
-                strokeWidth="1.1"
+                strokeWidth="1"
               />
-              <circle cx="0" cy="-147" r="2.8" fill="#B88B23" />
+              <circle cx="0" cy="-134" r="2.4" fill="#B88B23" />
             </g>
           ))}
 
@@ -783,38 +786,38 @@ export const PageBorderOverlay: React.FC<{
           {[45, 135, 225, 315].map((rot) => (
             <g key={rot} transform={`rotate(${rot})`}>
               <path
-                d="M-15 -121 L0 -144 L15 -121"
+                d="M-13 -106 L0 -128 L13 -106"
                 fill="none"
                 stroke="url(#foilGoldGrad)"
-                strokeWidth="1.6"
+                strokeWidth="1.5"
               />
               <path
-                d="M-8 -125 L0 -139 L8 -125 M0 -123 V-143"
+                d="M-7 -110 L0 -123 L7 -110 M0 -108 V-126"
                 fill="none"
                 stroke="url(#foilGoldGrad)"
-                strokeWidth="1"
+                strokeWidth="0.95"
               />
             </g>
           ))}
 
-          {/* Double Gold Square Window Frame (Cutout Hole Area — Plastic Ganesha Idol Only) */}
+          {/* Double Gold Square Window Frame (162x162 = 27% of 9" width — Cutout Hole Area) */}
           <rect
-            x="-94"
-            y="-94"
-            width="188"
-            height="188"
+            x="-81"
+            y="-81"
+            width="162"
+            height="162"
             fill="rgba(232, 225, 210, 0.35)"
             stroke="url(#foilGoldGrad)"
-            strokeWidth="3"
+            strokeWidth="2.8"
           />
           <rect
-            x="-86"
-            y="-86"
-            width="172"
-            height="172"
+            x="-74"
+            y="-74"
+            width="148"
+            height="148"
             fill="none"
             stroke="url(#foilGoldGrad)"
-            strokeWidth="1.3"
+            strokeWidth="1.2"
           />
         </g>
       </svg>

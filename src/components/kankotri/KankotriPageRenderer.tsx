@@ -775,8 +775,8 @@ export const KankotriPageRenderer: React.FC<Props> = ({
           <div
             style={
               resolvedFormat === 'envelope-with-flap'
-                ? { left: '27.5%', top: '44.5%', width: '28.5%', height: '17.8%' }
-                : { left: '27.5%', top: '32.5%', width: '28.5%', height: '21.5%' }
+                ? { left: '28.5%', top: '50.4%', width: '24.7%', height: '15.3%' }
+                : { left: '28.5%', top: '40.1%', width: '24.7%', height: '18.5%' }
             }
             className="no-print pointer-events-none absolute z-10 flex flex-col items-center justify-center rounded border border-dashed border-maroon-700/35 px-2 text-center"
           >
