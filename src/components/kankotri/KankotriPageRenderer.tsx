@@ -611,21 +611,29 @@ export const KankotriPageRenderer: React.FC<Props> = ({
                     </div>
                   )}
                   {block.familyLayout === 'paired-2col' ? (
-                    <div className="flex flex-col gap-1 text-left">
+                    <div className="flex flex-col gap-0.5 text-left" style={{ overflow: 'visible' }}>
                       {grp.lines.map((line, idx) => {
                         const [leftCol, rightCol = ''] = line.split('|').map((part) => part.trim());
                         return (
                           <div
                             key={idx}
-                            className="grid grid-cols-2 gap-x-3"
                             style={{
-                              fontSize: `${Math.max(8, Math.round(s.fontSize * 0.85))}px`,
-                              lineHeight: 1.62,
-                              opacity: 0.94,
+                              display: 'flex',
+                              flexDirection: 'row',
+                              alignItems: 'flex-start',
+                              gap: '10px',
+                              fontSize: `${Math.max(10, Math.round(s.fontSize * 0.96))}px`,
+                              lineHeight: 1.55,
+                              opacity: 1,
+                              overflow: 'visible',
                             }}
                           >
-                            <div className="break-words py-[0.5px]">{renderTextWithClickablePhones(leftCol)}</div>
-                            <div className="break-words py-[0.5px]">{renderTextWithClickablePhones(rightCol)}</div>
+                            <div style={{ width: '50%', overflow: 'visible', padding: '1px 0' }}>
+                              {renderTextWithClickablePhones(leftCol)}
+                            </div>
+                            <div style={{ width: '50%', overflow: 'visible', padding: '1px 0' }}>
+                              {renderTextWithClickablePhones(rightCol)}
+                            </div>
                           </div>
                         );
                       })}
