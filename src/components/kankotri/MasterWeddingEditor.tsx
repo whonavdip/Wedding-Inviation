@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowDown, ArrowUp, Image as ImageIcon, Plus, RefreshCw, Sparkles, Trash2, Upload } from 'lucide-react';
 import { useInvitationStore } from '../../store/useInvitationStore';
-import type { PreweddingPhoto } from '../../types/invitation';
+import type { PreweddingPhoto, WeddingEvent } from '../../types/invitation';
 
 export const MasterWeddingEditor: React.FC<{ onSynced?: () => void }> = ({ onSynced }) => {
   const {
@@ -290,15 +290,32 @@ export const MasterWeddingEditor: React.FC<{ onSynced?: () => void }> = ({ onSyn
                 placeholder="Google Maps Link (optional — auto directions if blank)"
                 className="w-full rounded border border-gold-500/20 bg-maroon-900/70 px-2 py-1 text-[11px] text-ivory-100"
               />
-              <label className="flex items-center gap-2 pt-0.5 text-[11px] text-gold-200">
-                <input
-                  type="checkbox"
-                  checked={ev.isReception}
-                  onChange={(e) => updateEvent(ev.id, { isReception: e.target.checked })}
-                  className="accent-gold-400"
-                />
-                Highlight as Grand Reception
-              </label>
+              <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
+                <label className="flex items-center gap-1.5 text-gold-200">
+                  <input
+                    type="checkbox"
+                    checked={ev.isReception}
+                    onChange={(e) => updateEvent(ev.id, { isReception: e.target.checked })}
+                    className="accent-gold-400"
+                  />
+                  Grand Reception
+                </label>
+                <select
+                  value={ev.iconKind || (ev.isReception ? 'reception' : 'ganesha')}
+                  onChange={(e) =>
+                    updateEvent(ev.id, { iconKind: e.target.value as WeddingEvent['iconKind'] })
+                  }
+                  className="rounded border border-gold-500/30 bg-maroon-900 px-1.5 py-0.5 text-[10px] text-ivory-100"
+                >
+                  <option value="ganesha">Icon: Ganesha</option>
+                  <option value="haldi">Icon: Haldi</option>
+                  <option value="garba">Icon: Garba Dandiya</option>
+                  <option value="jaan">Icon: Jaan Car</option>
+                  <option value="hast-melap">Icon: Hast Melap</option>
+                  <option value="reception">Icon: Dhol / Shehnai</option>
+                  <option value="feast">Icon: Feast Thali</option>
+                </select>
+              </div>
             </div>
           ))}
         </div>

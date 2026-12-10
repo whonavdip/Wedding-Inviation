@@ -2,8 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowDown,
+  ArrowLeftRight,
   ArrowUp,
   BadgeCheck,
+  BookOpen,
   CalendarDays,
   Copy,
   Download,
@@ -67,13 +69,21 @@ export const KankotriStudioPage: React.FC = () => {
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [rightTab, setRightTab] = useState<'element' | 'master'>('element');
   const [zoom, setZoom] = useState<number>(0.85);
+  const [viewMode, setViewMode] = useState<'single' | 'spread-17x12'>('single');
+  const [swapSpreadSides, setSwapSpreadSides] = useState<boolean>(false);
   const [showGuides, setShowGuides] = useState<boolean>(true);
   const [exportStatus, setExportStatus] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const exportPageRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const exportSpreadRef = useRef<HTMLDivElement | null>(null);
 
   const activePage = data.pages.find((p) => p.id === activePageId) || data.pages[0];
+  const insidePages = data.pages.filter((p) => p.id !== 'page-envelope-cover');
+  const defaultLeftSpread = insidePages[1] || insidePages[0] || data.pages[0];
+  const defaultRightSpread = insidePages[0] || data.pages[1] || data.pages[0];
+  const spreadLeftPage = swapSpreadSides ? defaultRightSpread : defaultLeftSpread;
+  const spreadRightPage = swapSpreadSides ? defaultLeftSpread : defaultRightSpread;
   const selectedBlock = activePage?.blocks.find((b) => b.id === selectedBlockId) || null;
 
   useEffect(() => {
@@ -351,9 +361,12 @@ export const KankotriStudioPage: React.FC = () => {
           width: 80,
           zIndex: maxZ,
           venueHeading: '॥ શુભ સ્થળ ॥',
-          venueName: 'ધી ઇમ્પીરિયલ રજવાડી બાગ',
-          venueAddress: 'સિંધુ ભવન રોડ, અમદાવાદ',
-          venueDateTime: '૧૪ ફેબ્રુઆરી ૨૦૨૭ • સાંજે ૭:૩૦ કલાકે',
+          venueName: data.reception.venueNameEn.includes('Prahladsingh')
+            ? 'પ્રહલાદસિંહ બુધ્ધસિંહ દાદા પાર્ટી પ્લોટ'
+            : data.reception.venueNameEn,
+          venueAddress: '૭, વિષ્ણુ નગર, શાસ્ત્રી નગર, અમદાવાદ - ૩૮૦૦૨૩',
+          venueDateTime: 'તા. ૨૬/૧/૨૦૨૭, મંગળવાર • સાંજે ૮:૦૦ કલાકે',
+          venueMapUrl: data.reception.mapUrl,
           style: baseGujaratiStyle({
             fontSize: 13,
             color: textColor,
@@ -421,22 +434,66 @@ export const KankotriStudioPage: React.FC = () => {
 
   const handleDownloadPdf = async () => {
     try {
-      const elements = data.pages
-        .map((p) => exportPageRefs.current[p.id])
-        .filter((el): el is HTMLDivElement => Boolean(el));
+      const targetPages = data.pages.filter((p) => Boolean(exportPageRefs.current[p.id]));
+      const elements = targetPages.map((p) => exportPageRefs.current[p.id]!);
+      const formats = targetPages.map((p) => p.pageFormat || data.paperFormat);
 
       setExportStatus('Preparing Gujarati fonts...');
       await exportKankotriPdf(
         elements,
-        data.paperFormat,
-        `Gujarati-Kankotri-${data.couple.groomFirstEn}-${data.couple.brideFirstEn}.pdf`,
+        formats,
+        `Gujarati-Kankotri-${data.couple.groomFirstEn}-${data.couple.brideFirstEn}-All.pdf`,
         (cur, total) => setExportStatus(`Rendering page ${cur} of ${total}...`),
       );
       setExportStatus(null);
-      notify('Gujarati Kankotri PDF downloaded!');
+      notify('Full Gujarati Kankotri PDF downloaded!');
     } catch (err) {
       setExportStatus(null);
       notify(err instanceof Error ? err.message : 'PDF generation failed');
+    }
+  };
+
+  const handleDownloadEnvelopePdf = async () => {
+    try {
+      const envelopePage =
+        data.pages.find((p) => p.pageFormat === 'envelope-9x12') || data.pages[0];
+      const el = envelopePage ? exportPageRefs.current[envelopePage.id] : null;
+      if (!el || !envelopePage) {
+        notify('Envelope Main Page not found.');
+        return;
+      }
+      setExportStatus('Exporting 9"×12" Envelope...');
+      await exportKankotriPdf(
+        [el],
+        'envelope-9x12',
+        `Envelope-9x12-${data.couple.groomFirstEn}-${data.couple.brideFirstEn}.pdf`,
+      );
+      setExportStatus(null);
+      notify('9"×12" Envelope PDF downloaded!');
+    } catch (err) {
+      setExportStatus(null);
+      notify(err instanceof Error ? err.message : 'Envelope PDF export failed');
+    }
+  };
+
+  const handleDownloadSpreadPdf = async () => {
+    try {
+      const el = exportSpreadRef.current;
+      if (!el) {
+        notify('Inside 2-page spread preview is unavailable.');
+        return;
+      }
+      setExportStatus('Exporting 17"×12" Spread...');
+      await exportKankotriPdf(
+        [el],
+        'spread-17x12',
+        `Inside-Spread-17x12-${data.couple.groomFirstEn}-${data.couple.brideFirstEn}.pdf`,
+      );
+      setExportStatus(null);
+      notify('17"×12" Inside 2-Page Spread PDF downloaded!');
+    } catch (err) {
+      setExportStatus(null);
+      notify(err instanceof Error ? err.message : '17"×12" Spread PDF export failed');
     }
   };
 
@@ -559,11 +616,31 @@ export const KankotriStudioPage: React.FC = () => {
           <button
             type="button"
             disabled={Boolean(exportStatus)}
+            onClick={handleDownloadEnvelopePdf}
+            title="Export Envelope Main Page at exact 9×12 inch"
+            className="rounded-lg border border-gold-400/50 bg-maroon-900 px-2.5 py-1.5 text-xs font-semibold text-gold-200 transition hover:bg-maroon-800 disabled:opacity-60"
+          >
+            9×12 Envelope PDF
+          </button>
+
+          <button
+            type="button"
+            disabled={Boolean(exportStatus)}
+            onClick={handleDownloadSpreadPdf}
+            title="Export Page 1 & 2 together at exact 17×12 inch landscape"
+            className="rounded-lg border border-gold-400/50 bg-maroon-900 px-2.5 py-1.5 text-xs font-semibold text-gold-200 transition hover:bg-maroon-800 disabled:opacity-60"
+          >
+            17×12 Spread PDF
+          </button>
+
+          <button
+            type="button"
+            disabled={Boolean(exportStatus)}
             onClick={handleDownloadPdf}
             className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-gold-500 via-gold-400 to-gold-500 px-3.5 py-1.5 text-xs font-bold text-maroon-950 shadow-lg shadow-gold-500/20 transition hover:brightness-110 disabled:opacity-60"
           >
             <Download className="h-3.5 w-3.5" />
-            {exportStatus || 'Download Gujarati PDF'}
+            {exportStatus || 'Full PDF'}
           </button>
 
           <Link
@@ -800,11 +877,30 @@ export const KankotriStudioPage: React.FC = () => {
                   }
                   className="w-full rounded border border-gold-500/25 bg-maroon-950 px-2 py-1.5 text-[11px] text-ivory-100"
                 >
+                  <option value="envelope-gold-window">Envelope 9×12 Gold Frame</option>
+                  <option value="editorial-classic">Editorial Classic (Ivory Ink)</option>
                   <option value="rajwadi-arch">Rajwadi Arch</option>
                   <option value="mandala-frame">Mandala Frame</option>
                   <option value="bandhani-corners">Bandhani Corners</option>
                   <option value="double-zari">Double Zari</option>
                   <option value="minimal">Minimal</option>
+                </select>
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-[10px] text-ivory-200/70">This Page Physical Sheet Size</span>
+                <select
+                  value={activePage.pageFormat || data.paperFormat}
+                  onChange={(e) =>
+                    updatePage(activePage.id, { pageFormat: e.target.value as PaperFormat })
+                  }
+                  className="w-full rounded border border-gold-500/25 bg-maroon-950 px-2 py-1.5 text-[11px] text-ivory-100"
+                >
+                  <option value="envelope-9x12">Envelope Main Page (9" × 12")</option>
+                  <option value="sheet-8.5x12">Inside Single Page (8.5" × 12")</option>
+                  <option value="a5">A5 Portrait</option>
+                  <option value="5x7">5×7 Royal Card</option>
+                  <option value="a4">A4 Portrait</option>
                 </select>
               </label>
             </div>
@@ -847,8 +943,44 @@ export const KankotriStudioPage: React.FC = () => {
 
         {/* CENTER WORKSPACE: Interactive Kankotri Canvas */}
         <main className="relative flex flex-col items-center overflow-auto bg-bandhani bg-maroon-950 p-4 sm:p-8 lg:min-h-0">
-          <div className="mb-3 flex flex-wrap items-center justify-center gap-3 rounded-full border border-gold-500/25 bg-maroon-900/70 px-4 py-1.5 text-xs backdrop-blur">
-            <span className="font-gujaratiSerif font-semibold text-gold-200">{activePage?.title}</span>
+          <div className="mb-3 flex flex-wrap items-center justify-center gap-2 rounded-full border border-gold-500/25 bg-maroon-900/75 px-3.5 py-1.5 text-xs backdrop-blur">
+            <div className="flex items-center rounded-full border border-gold-500/30 bg-maroon-950/70 p-0.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => setViewMode('single')}
+                className={`rounded-full px-2.5 py-0.5 font-semibold transition ${
+                  viewMode === 'single' ? 'bg-gold-500 text-maroon-950' : 'text-ivory-200/80 hover:text-gold-200'
+                }`}
+              >
+                Single Page
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('spread-17x12')}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold transition ${
+                  viewMode === 'spread-17x12'
+                    ? 'bg-gold-500 text-maroon-950'
+                    : 'text-ivory-200/80 hover:text-gold-200'
+                }`}
+              >
+                <BookOpen className="h-3 w-3" /> 17"×12" Inside Spread
+              </button>
+            </div>
+
+            {viewMode === 'spread-17x12' && (
+              <button
+                type="button"
+                onClick={() => setSwapSpreadSides((s) => !s)}
+                className="inline-flex items-center gap-1 rounded-full border border-gold-400/40 bg-maroon-950/70 px-2.5 py-0.5 text-[11px] font-medium text-gold-200 hover:bg-maroon-800"
+                title="Swap Left & Right pages in 17×12 spread"
+              >
+                <ArrowLeftRight className="h-3 w-3" /> Swap L ↔ R
+              </button>
+            )}
+
+            <span className="font-gujaratiSerif font-semibold text-gold-200">
+              {viewMode === 'spread-17x12' ? '૧૭" × ૧૨" ખુલ્લું પાનું (Page 1 & 2)' : activePage?.title}
+            </span>
             <span className="text-ivory-200/40">|</span>
             <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-ivory-200/80">
               <input
@@ -859,11 +991,9 @@ export const KankotriStudioPage: React.FC = () => {
               />
               Snap Guides
             </label>
-            <span className="text-ivory-200/40">|</span>
-            <span className="text-[11px] text-ivory-200/70">Drag blocks to position • Right edge to resize</span>
           </div>
 
-          {activePage && (
+          {viewMode === 'single' && activePage && (
             <KankotriPageRenderer
               page={activePage}
               events={data.events}
@@ -879,6 +1009,45 @@ export const KankotriStudioPage: React.FC = () => {
               onMoveBlock={(blockId, x, y) => updateBlock(activePage.id, blockId, { x, y })}
               onResizeBlock={(blockId, width) => updateBlock(activePage.id, blockId, { width })}
             />
+          )}
+
+          {viewMode === 'spread-17x12' && spreadLeftPage && spreadRightPage && (
+            <div className="relative flex items-start rounded-md shadow-[0_24px_70px_rgba(0,0,0,0.65)]">
+              <KankotriPageRenderer
+                page={{ ...spreadLeftPage, pageFormat: 'sheet-8.5x12' }}
+                events={data.events}
+                paperFormat="sheet-8.5x12"
+                scale={Number((zoom * 0.68).toFixed(2))}
+                interactive={true}
+                showGuides={showGuides}
+                selectedBlockId={activePage?.id === spreadLeftPage.id ? selectedBlockId : null}
+                onSelectBlock={(id) => {
+                  setActivePageId(spreadLeftPage.id);
+                  setSelectedBlockId(id);
+                  if (id) setRightTab('element');
+                }}
+                onMoveBlock={(blockId, x, y) => updateBlock(spreadLeftPage.id, blockId, { x, y })}
+                onResizeBlock={(blockId, width) => updateBlock(spreadLeftPage.id, blockId, { width })}
+              />
+              {/* Center 17" Fold Crease */}
+              <div className="pointer-events-none z-30 self-stretch border-l-2 border-dashed border-amber-500/65" />
+              <KankotriPageRenderer
+                page={{ ...spreadRightPage, pageFormat: 'sheet-8.5x12' }}
+                events={data.events}
+                paperFormat="sheet-8.5x12"
+                scale={Number((zoom * 0.68).toFixed(2))}
+                interactive={true}
+                showGuides={showGuides}
+                selectedBlockId={activePage?.id === spreadRightPage.id ? selectedBlockId : null}
+                onSelectBlock={(id) => {
+                  setActivePageId(spreadRightPage.id);
+                  setSelectedBlockId(id);
+                  if (id) setRightTab('element');
+                }}
+                onMoveBlock={(blockId, x, y) => updateBlock(spreadRightPage.id, blockId, { x, y })}
+                onResizeBlock={(blockId, width) => updateBlock(spreadRightPage.id, blockId, { width })}
+              />
+            </div>
           )}
         </main>
 
@@ -942,7 +1111,7 @@ export const KankotriStudioPage: React.FC = () => {
         </aside>
       </div>
 
-      {/* Off-screen clean render pages for multi-page PDF Export AND Print */}
+      {/* Off-screen clean render pages for multi-page PDF Export AND 17x12 Spread PDF */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed -left-[99999px] top-0 print:static print:left-0"
@@ -960,6 +1129,30 @@ export const KankotriStudioPage: React.FC = () => {
             }}
           />
         ))}
+
+        {/* Off-screen exact 17" × 12" (1134 × 800 px) Combined Inside Spread for Landscape PDF Export */}
+        {spreadLeftPage && spreadRightPage && (
+          <div
+            ref={exportSpreadRef}
+            style={{ width: 1134, height: 800 }}
+            className="no-print flex items-start overflow-hidden"
+          >
+            <KankotriPageRenderer
+              page={{ ...spreadLeftPage, pageFormat: 'sheet-8.5x12' }}
+              events={data.events}
+              paperFormat="sheet-8.5x12"
+              scale={1}
+              interactive={false}
+            />
+            <KankotriPageRenderer
+              page={{ ...spreadRightPage, pageFormat: 'sheet-8.5x12' }}
+              events={data.events}
+              paperFormat="sheet-8.5x12"
+              scale={1}
+              interactive={false}
+            />
+          </div>
+        )}
       </div>
 
       {/* Toast Notification */}

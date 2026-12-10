@@ -7,6 +7,27 @@ export const PAPER_DIMENSIONS: Record<
   PaperFormat,
   { widthPx: number; heightPx: number; pdfWidthMm: number; pdfHeightMm: number; label: string }
 > = {
+  'envelope-9x12': {
+    widthPx: 600,
+    heightPx: 800,
+    pdfWidthMm: 228.6,
+    pdfHeightMm: 304.8,
+    label: 'Envelope 9×12 in (228.6×304.8 mm)',
+  },
+  'sheet-8.5x12': {
+    widthPx: 567,
+    heightPx: 800,
+    pdfWidthMm: 215.9,
+    pdfHeightMm: 304.8,
+    label: 'Inside Page 8.5×12 in (Half of 17×12)',
+  },
+  'spread-17x12': {
+    widthPx: 1134,
+    heightPx: 800,
+    pdfWidthMm: 431.8,
+    pdfHeightMm: 304.8,
+    label: 'Inside Spread 17×12 in (Full 2-Page)',
+  },
   a5: { widthPx: 560, heightPx: 794, pdfWidthMm: 148, pdfHeightMm: 210, label: 'A5 Portrait (148×210 mm)' },
   '5x7': { widthPx: 560, heightPx: 784, pdfWidthMm: 127, pdfHeightMm: 177.8, label: '5×7 Royal Card' },
   a4: { widthPx: 560, heightPx: 792, pdfWidthMm: 210, pdfHeightMm: 297, label: 'A4 Portrait (210×297 mm)' },
@@ -40,7 +61,8 @@ export const KankotriPageRenderer: React.FC<Props> = ({
   innerRef,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const { widthPx, heightPx } = PAPER_DIMENSIONS[paperFormat];
+  const resolvedFormat = page.pageFormat || paperFormat;
+  const { widthPx, heightPx } = PAPER_DIMENSIONS[resolvedFormat];
   const { bgStyle, accentHex, isDark } = getPageBackgroundClasses(
     page.background,
     page.customBgColor,
@@ -171,6 +193,45 @@ export const KankotriPageRenderer: React.FC<Props> = ({
 
     switch (block.type) {
       case 'mantra':
+        if (block.leftSubText || block.rightSubText) {
+          return (
+            <div style={commonTextStyle} className="grid grid-cols-3 items-start gap-2">
+              <div
+                style={{
+                  fontSize: `${Math.max(8, Math.round(s.fontSize * 0.78))}px`,
+                  lineHeight: 1.35,
+                  textAlign: 'left',
+                }}
+              >
+                {block.leftSubText}
+              </div>
+              <div className="text-center">
+                <div className="font-bold tracking-wide">{block.text}</div>
+                {block.subText && (
+                  <div
+                    style={{
+                      fontSize: `${Math.max(8, Math.round(s.fontSize * 0.68))}px`,
+                      opacity: 0.9,
+                      marginTop: 2,
+                      fontWeight: 500,
+                    }}
+                  >
+                    {block.subText}
+                  </div>
+                )}
+              </div>
+              <div
+                style={{
+                  fontSize: `${Math.max(8, Math.round(s.fontSize * 0.78))}px`,
+                  lineHeight: 1.35,
+                  textAlign: 'right',
+                }}
+              >
+                {block.rightSubText}
+              </div>
+            </div>
+          );
+        }
         return (
           <div style={commonTextStyle}>
             <div className="tracking-wide">{block.text}</div>
@@ -296,67 +357,182 @@ export const KankotriPageRenderer: React.FC<Props> = ({
           block.eventIds && block.eventIds.length > 0
             ? events.filter((ev) => block.eventIds!.includes(ev.id))
             : events;
+        const getEventIconKind = (ev: WeddingEvent) => {
+          switch (ev.iconKind) {
+            case 'ganesha':
+              return 'ganesha';
+            case 'haldi':
+              return 'haldi-kalash';
+            case 'garba':
+              return 'dandiya-garba';
+            case 'jaan':
+              return 'palanquin-car';
+            case 'hast-melap':
+              return 'hast-melap';
+            case 'reception':
+              return 'dhol-shehnai';
+            case 'feast':
+              return 'feast-thali';
+            default:
+              return ev.isReception ? 'feast-thali' : 'kalash-swastik';
+          }
+        };
         return (
           <div style={commonTextStyle}>
             {block.eventsHeading && (
               <div
                 style={{
-                  fontSize: `${Math.round(s.fontSize * 1.3)}px`,
+                  fontSize: `${Math.round(s.fontSize * 1.32)}px`,
                   fontWeight: 700,
-                  color: isDark ? '#F6E3A8' : '#6B111F',
-                  marginBottom: 10,
+                  color: isDark ? '#F6E3A8' : '#3B0B14',
+                  marginBottom: block.columns === 3 ? 8 : 10,
                 }}
               >
                 {block.eventsHeading}
               </div>
             )}
-            <div
-              className={
-                block.columns === 2 ? 'grid grid-cols-2 gap-2.5 text-left' : 'flex flex-col gap-2.5'
-              }
-            >
-              {list.map((ev) => (
-                <div
-                  key={ev.id}
-                  style={{
-                    borderBottom: `1px dashed ${isDark ? 'rgba(212,175,55,0.35)' : 'rgba(146,105,27,0.35)'}`,
-                    paddingBottom: 6,
-                  }}
-                >
-                  <div
-                    style={{
-                      fontWeight: 700,
-                      fontSize: `${Math.round(s.fontSize * 1.04)}px`,
-                      color: ev.isReception ? (isDark ? '#F6E3A8' : '#8A1C39') : s.color,
-                    }}
-                  >
-                    {ev.isReception ? '★ ' : '✦ '}
-                    {ev.titleGu}
-                  </div>
-                  <div style={{ fontSize: `${Math.max(10, Math.round(s.fontSize * 0.85))}px`, opacity: 0.92 }}>
-                    {ev.dateGu} • {ev.timeGu}
-                  </div>
-                  <div style={{ fontSize: `${Math.max(10, Math.round(s.fontSize * 0.82))}px`, opacity: 0.88 }}>
-                    <a
-                      href={buildGoogleMapsDirectionsUrl(ev.venueEn || ev.venueGu, ev.mapUrl)}
-                      target="_blank"
-                      rel="noreferrer"
-                      data-pdf-link={buildGoogleMapsDirectionsUrl(ev.venueEn || ev.venueGu, ev.mapUrl)}
-                      onClick={(e) => {
-                        if (interactive) e.preventDefault();
-                      }}
+            {block.columns === 3 ? (
+              <div className="grid grid-cols-3 text-center">
+                {list.map((ev, idx) => {
+                  const hasVenue = Boolean(ev.venueGu?.trim() || ev.venueEn?.trim());
+                  const hasMapUrl = Boolean(ev.mapUrl?.trim() || ev.venueEn?.trim());
+                  const colIdx = idx % 3;
+                  const rowIdx = Math.floor(idx / 3);
+                  return (
+                    <div
+                      key={ev.id}
                       style={{
-                        color: 'inherit',
-                        textDecoration: 'underline',
-                        textUnderlineOffset: '2px',
+                        borderRight:
+                          colIdx < 2
+                            ? `1px dashed ${isDark ? 'rgba(212,175,55,0.35)' : 'rgba(146,105,27,0.4)'}`
+                            : 'none',
+                        borderTop:
+                          rowIdx > 0
+                            ? `1px solid ${isDark ? 'rgba(212,175,55,0.3)' : 'rgba(146,105,27,0.35)'}`
+                            : 'none',
+                        padding: '6px 5px',
                       }}
                     >
-                      📍 સ્થળ: {ev.venueGu}
-                    </a>
+                      <div className="mb-1 flex justify-center">
+                        <GujaratiMotifSvg
+                          kind={getEventIconKind(ev)}
+                          color={isDark ? '#E8B948' : '#4A0E17'}
+                          size={28}
+                        />
+                      </div>
+                      <div
+                        style={{
+                          fontWeight: 700,
+                          fontSize: `${Math.max(10, Math.round(s.fontSize * 0.96))}px`,
+                          color: ev.isReception ? (isDark ? '#F6E3A8' : '#6B111F') : s.color,
+                        }}
+                      >
+                        {ev.titleGu}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: `${Math.max(8, Math.round(s.fontSize * 0.74))}px`,
+                          opacity: 0.9,
+                          marginTop: 2,
+                        }}
+                      >
+                        {ev.dateGu}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: `${Math.max(8, Math.round(s.fontSize * 0.74))}px`,
+                          fontWeight: 600,
+                          opacity: 0.92,
+                        }}
+                      >
+                        {ev.timeGu}
+                      </div>
+                      {hasVenue && (
+                        <div
+                          style={{
+                            fontSize: `${Math.max(8, Math.round(s.fontSize * 0.7))}px`,
+                            marginTop: 2,
+                            opacity: 0.88,
+                          }}
+                        >
+                          {hasMapUrl ? (
+                            <a
+                              href={buildGoogleMapsDirectionsUrl(ev.venueEn || ev.venueGu, ev.mapUrl)}
+                              target="_blank"
+                              rel="noreferrer"
+                              data-pdf-link={buildGoogleMapsDirectionsUrl(
+                                ev.venueEn || ev.venueGu,
+                                ev.mapUrl,
+                              )}
+                              onClick={(e) => {
+                                if (interactive) e.preventDefault();
+                              }}
+                              style={{
+                                color: 'inherit',
+                                textDecoration: 'underline',
+                                textUnderlineOffset: '2px',
+                              }}
+                            >
+                              {ev.venueGu}
+                            </a>
+                          ) : (
+                            ev.venueGu
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div
+                className={
+                  block.columns === 2 ? 'grid grid-cols-2 gap-2.5 text-left' : 'flex flex-col gap-2.5'
+                }
+              >
+                {list.map((ev) => (
+                  <div
+                    key={ev.id}
+                    style={{
+                      borderBottom: `1px dashed ${isDark ? 'rgba(212,175,55,0.35)' : 'rgba(146,105,27,0.35)'}`,
+                      paddingBottom: 6,
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontWeight: 700,
+                        fontSize: `${Math.round(s.fontSize * 1.04)}px`,
+                        color: ev.isReception ? (isDark ? '#F6E3A8' : '#8A1C39') : s.color,
+                      }}
+                    >
+                      {ev.isReception ? '★ ' : '✦ '}
+                      {ev.titleGu}
+                    </div>
+                    <div style={{ fontSize: `${Math.max(10, Math.round(s.fontSize * 0.85))}px`, opacity: 0.92 }}>
+                      {ev.dateGu} • {ev.timeGu}
+                    </div>
+                    <div style={{ fontSize: `${Math.max(10, Math.round(s.fontSize * 0.82))}px`, opacity: 0.88 }}>
+                      <a
+                        href={buildGoogleMapsDirectionsUrl(ev.venueEn || ev.venueGu, ev.mapUrl)}
+                        target="_blank"
+                        rel="noreferrer"
+                        data-pdf-link={buildGoogleMapsDirectionsUrl(ev.venueEn || ev.venueGu, ev.mapUrl)}
+                        onClick={(e) => {
+                          if (interactive) e.preventDefault();
+                        }}
+                        style={{
+                          color: 'inherit',
+                          textDecoration: 'underline',
+                          textUnderlineOffset: '2px',
+                        }}
+                      >
+                        📍 સ્થળ: {ev.venueGu}
+                      </a>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         );
       }
@@ -367,39 +543,63 @@ export const KankotriPageRenderer: React.FC<Props> = ({
             {block.familyHeading && (
               <div
                 style={{
-                  fontSize: `${Math.round(s.fontSize * 1.25)}px`,
+                  fontSize: `${Math.round(s.fontSize * 1.2)}px`,
                   fontWeight: 700,
-                  color: isDark ? '#F6E3A8' : '#6B111F',
-                  marginBottom: 8,
+                  color: isDark ? '#F6E3A8' : '#3B0B14',
+                  marginBottom: 6,
                 }}
               >
                 {block.familyHeading}
               </div>
             )}
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-2">
               {(block.familyGroups || []).map((grp) => (
                 <div key={grp.id}>
-                  <div
-                    style={{
-                      fontWeight: 700,
-                      fontSize: `${Math.round(s.fontSize * 0.98)}px`,
-                      color: isDark ? '#E8B948' : '#8A1C39',
-                      marginBottom: 2,
-                    }}
-                  >
-                    ❖ {grp.title} ❖
-                  </div>
-                  {grp.lines.map((line, idx) => (
+                  {grp.title && (
                     <div
-                      key={idx}
                       style={{
-                        fontSize: `${Math.max(10, Math.round(s.fontSize * 0.88))}px`,
-                        opacity: 0.93,
+                        fontWeight: 700,
+                        fontSize: `${Math.round(s.fontSize * 1.02)}px`,
+                        color: isDark ? '#E8B948' : '#4A0E17',
+                        marginBottom: 4,
                       }}
                     >
-                      {renderTextWithClickablePhones(line)}
+                      :: {grp.title} ::
                     </div>
-                  ))}
+                  )}
+                  {block.familyLayout === 'paired-2col' ? (
+                    <div className="flex flex-col gap-0.5 text-left">
+                      {grp.lines.map((line, idx) => {
+                        const [leftCol, rightCol = ''] = line.split('|').map((part) => part.trim());
+                        return (
+                          <div
+                            key={idx}
+                            className="grid grid-cols-2 gap-x-3"
+                            style={{
+                              fontSize: `${Math.max(8, Math.round(s.fontSize * 0.85))}px`,
+                              lineHeight: 1.45,
+                              opacity: 0.94,
+                            }}
+                          >
+                            <div className="truncate">{renderTextWithClickablePhones(leftCol)}</div>
+                            <div className="truncate">{renderTextWithClickablePhones(rightCol)}</div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    grp.lines.map((line, idx) => (
+                      <div
+                        key={idx}
+                        style={{
+                          fontSize: `${Math.max(9, Math.round(s.fontSize * 0.88))}px`,
+                          opacity: 0.93,
+                        }}
+                      >
+                        {renderTextWithClickablePhones(line)}
+                      </div>
+                    ))
+                  )}
                 </div>
               ))}
             </div>

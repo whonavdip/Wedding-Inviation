@@ -1,4 +1,10 @@
-export type PaperFormat = 'a5' | '5x7' | 'a4';
+export type PaperFormat =
+  | 'envelope-9x12'
+  | 'sheet-8.5x12'
+  | 'spread-17x12'
+  | 'a5'
+  | '5x7'
+  | 'a4';
 
 export type PageBackground =
   | 'parchment'
@@ -12,7 +18,14 @@ export type PageBackground =
   | 'lotus-blush'
   | 'custom';
 
-export type BorderStyle = 'rajwadi-arch' | 'bandhani-corners' | 'mandala-frame' | 'double-zari' | 'minimal';
+export type BorderStyle =
+  | 'envelope-gold-window'
+  | 'editorial-classic'
+  | 'rajwadi-arch'
+  | 'bandhani-corners'
+  | 'mandala-frame'
+  | 'double-zari'
+  | 'minimal';
 
 export type MotifKind =
   | 'ganesha'
@@ -24,7 +37,13 @@ export type MotifKind =
   | 'peacock-divider'
   | 'diya-lamp'
   | 'floral-toran'
-  | 'lotus-crest';
+  | 'lotus-crest'
+  | 'dhol-shehnai'
+  | 'palanquin-car'
+  | 'hast-melap'
+  | 'haldi-kalash'
+  | 'dandiya-garba'
+  | 'feast-thali';
 
 export type BlockType =
   | 'mantra'
@@ -66,6 +85,8 @@ export interface KankotriBlock {
   // Type-specific content
   text?: string;
   subText?: string;
+  leftSubText?: string;
+  rightSubText?: string;
   motifKind?: MotifKind;
   motifSize?: number; // px height
   customImageUrl?: string; // Custom Ganesha / Kalash / Emblem image uploaded by user
@@ -80,9 +101,10 @@ export interface KankotriBlock {
   // Events block extras
   eventsHeading?: string;
   eventIds?: string[]; // empty or undefined = show all, or subset IDs
-  columns?: 1 | 2;
+  columns?: 1 | 2 | 3;
   // Family / Tahuko extras
   familyHeading?: string;
+  familyLayout?: 'stacked' | 'paired-2col';
   familyGroups?: Array<{
     id: string;
     title: string; // e.g., નિમંત્રક, દર્શનાભિલાષી, ટહુકો
@@ -105,6 +127,7 @@ export interface KankotriBlock {
 export interface KankotriPage {
   id: string;
   title: string; // e.g. 'મુખપૃષ્ઠ (Cover)'
+  pageFormat?: PaperFormat;
   background: PageBackground;
   customBgColor?: string;
   customAccentColor?: string;
@@ -125,6 +148,7 @@ export interface WeddingEvent {
   mapUrl?: string;
   dressCodeEn: string;
   descriptionEn: string;
+  iconKind?: 'ganesha' | 'haldi' | 'garba' | 'jaan' | 'hast-melap' | 'reception' | 'feast';
   isReception: boolean;
 }
 

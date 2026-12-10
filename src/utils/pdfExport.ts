@@ -5,7 +5,7 @@ import { PAPER_DIMENSIONS } from '../components/kankotri/KankotriPageRenderer';
 
 export async function exportKankotriPdf(
   pageElements: HTMLElement[],
-  paperFormat: PaperFormat,
+  paperFormatOrList: PaperFormat | PaperFormat[],
   filename: string,
   onProgress?: (current: number, total: number) => void,
 ): Promise<void> {
@@ -18,17 +18,26 @@ export async function exportKankotriPdf(
     await document.fonts.ready;
   }
 
-  const { pdfWidthMm, pdfHeightMm } = PAPER_DIMENSIONS[paperFormat];
+  const getDims = (idx: number) => {
+    const fmt = Array.isArray(paperFormatOrList)
+      ? paperFormatOrList[idx] || paperFormatOrList[0]
+      : paperFormatOrList;
+    return PAPER_DIMENSIONS[fmt];
+  };
+
+  const firstDims = getDims(0);
   const pdf = new jsPDF({
-    orientation: 'portrait',
+    orientation: firstDims.pdfWidthMm > firstDims.pdfHeightMm ? 'landscape' : 'portrait',
     unit: 'mm',
-    format: [pdfWidthMm, pdfHeightMm],
+    format: [firstDims.pdfWidthMm, firstDims.pdfHeightMm],
     compress: true,
   });
 
   for (let i = 0; i < pageElements.length; i++) {
     onProgress?.(i + 1, pageElements.length);
     const el = pageElements[i];
+    const { pdfWidthMm, pdfHeightMm } = getDims(i);
+    const orientation = pdfWidthMm > pdfHeightMm ? 'landscape' : 'portrait';
     const pageRect = el.getBoundingClientRect();
 
     // Capture clickable link coordinates (Google Maps directions & tel: phone numbers)
@@ -61,7 +70,7 @@ export async function exportKankotriPdf(
 
     const imgData = canvas.toDataURL('image/jpeg', 0.96);
     if (i > 0) {
-      pdf.addPage([pdfWidthMm, pdfHeightMm], 'portrait');
+      pdf.addPage([pdfWidthMm, pdfHeightMm], orientation);
     }
     pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidthMm, pdfHeightMm, undefined, 'FAST');
 

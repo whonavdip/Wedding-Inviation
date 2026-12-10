@@ -282,6 +282,30 @@ export const BlockEditorPanel: React.FC<Props> = ({
 
         {(block.type === 'mantra' || block.type === 'text') && (
           <>
+            {block.type === 'mantra' && (
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block space-y-1 text-xs">
+                  <span className="text-ivory-200/75">Left Blessing</span>
+                  <input
+                    type="text"
+                    value={block.leftSubText || ''}
+                    onChange={(e) => onUpdateBlock({ leftSubText: e.target.value })}
+                    placeholder="॥ જય સવૈયાનાથ દાદા ॥"
+                    className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2 py-1.5 font-gujaratiSerif text-xs text-ivory-100"
+                  />
+                </label>
+                <label className="block space-y-1 text-xs">
+                  <span className="text-ivory-200/75">Right Blessing</span>
+                  <input
+                    type="text"
+                    value={block.rightSubText || ''}
+                    onChange={(e) => onUpdateBlock({ rightSubText: e.target.value })}
+                    placeholder="પાર પાડજો..."
+                    className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2 py-1.5 font-gujaratiSerif text-xs text-ivory-100"
+                  />
+                </label>
+              </div>
+            )}
             <label className="block space-y-1 text-xs">
               <span className="text-ivory-200/75">Primary Gujarati Text</span>
               <textarea
@@ -332,6 +356,12 @@ export const BlockEditorPanel: React.FC<Props> = ({
                 <option value="ganesha">શ્રી ગણેશજી (Classic Ganesha)</option>
                 <option value="ganesha-ornate">મંડળ ગણેશજી (Ornate Mandala Ganesha)</option>
                 <option value="kalash-swastik">મંગળ કળશ અને સ્વસ્તિક (Kalash &amp; Swastik)</option>
+                <option value="haldi-kalash">હલ્દી રસ્મ (Haldi Bowls)</option>
+                <option value="dandiya-garba">રાસ ગરબા (Dandiya Sticks)</option>
+                <option value="dhol-shehnai">માંગલિક ઢોલ (Ceremonial Dhol)</option>
+                <option value="palanquin-car">જાન પ્રસ્થાન (Wedding Car / Jaan)</option>
+                <option value="hast-melap">હસ્ત મેળાપ (Sacred Hands)</option>
+                <option value="feast-thali">ભોજન / થાળી (Royal Feast)</option>
                 <option value="om-crest">ॐ પ્રતીક (Sacred Om Crest)</option>
                 <option value="shree-crest">શ્રી પ્રતીક (Shree Emblem)</option>
                 <option value="peacock-divider">સુશોભન રેખા (Ornate Divider)</option>
@@ -461,30 +491,22 @@ export const BlockEditorPanel: React.FC<Props> = ({
                 className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2.5 py-1.5 font-gujaratiSerif text-ivory-100"
               />
             </label>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-ivory-200/75">Columns:</span>
-              <button
-                type="button"
-                onClick={() => onUpdateBlock({ columns: 1 })}
-                className={`rounded px-2.5 py-1 ${
-                  (block.columns || 1) === 1
-                    ? 'bg-gold-500 text-maroon-950 font-semibold'
-                    : 'bg-maroon-950 text-ivory-200'
-                }`}
-              >
-                1 Column
-              </button>
-              <button
-                type="button"
-                onClick={() => onUpdateBlock({ columns: 2 })}
-                className={`rounded px-2.5 py-1 ${
-                  block.columns === 2
-                    ? 'bg-gold-500 text-maroon-950 font-semibold'
-                    : 'bg-maroon-950 text-ivory-200'
-                }`}
-              >
-                2 Columns
-              </button>
+              {([1, 2, 3] as const).map((cols) => (
+                <button
+                  key={cols}
+                  type="button"
+                  onClick={() => onUpdateBlock({ columns: cols })}
+                  className={`rounded px-2 py-1 text-[11px] ${
+                    (block.columns || 1) === cols
+                      ? 'bg-gold-500 font-semibold text-maroon-950'
+                      : 'bg-maroon-950 text-ivory-200'
+                  }`}
+                >
+                  {cols === 3 ? '3×2 Classic Grid' : `${cols} Col`}
+                </button>
+              ))}
             </div>
             <div className="space-y-1">
               <span className="text-ivory-200/75">Filter Events on this Block (empty = all):</span>
@@ -528,6 +550,31 @@ export const BlockEditorPanel: React.FC<Props> = ({
                 className="w-full rounded-lg border border-gold-500/30 bg-maroon-950/80 px-2.5 py-1.5 font-gujaratiSerif text-ivory-100"
               />
             </label>
+            <div className="flex items-center gap-2">
+              <span className="text-ivory-200/75">Layout:</span>
+              <button
+                type="button"
+                onClick={() => onUpdateBlock({ familyLayout: 'stacked' })}
+                className={`rounded px-2 py-1 text-[11px] ${
+                  (block.familyLayout || 'stacked') === 'stacked'
+                    ? 'bg-gold-500 font-semibold text-maroon-950'
+                    : 'bg-maroon-950 text-ivory-200'
+                }`}
+              >
+                Stacked Lines
+              </button>
+              <button
+                type="button"
+                onClick={() => onUpdateBlock({ familyLayout: 'paired-2col' })}
+                className={`rounded px-2 py-1 text-[11px] ${
+                  block.familyLayout === 'paired-2col'
+                    ? 'bg-gold-500 font-semibold text-maroon-950'
+                    : 'bg-maroon-950 text-ivory-200'
+                }`}
+              >
+                2-Col Pairs (Use | )
+              </button>
+            </div>
             {(block.familyGroups || []).map((grp, idx) => (
               <div
                 key={grp.id}

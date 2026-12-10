@@ -327,6 +327,143 @@ export const GujaratiMotifSvg: React.FC<MotifProps> = ({
         </svg>
       );
 
+    case 'haldi-kalash':
+      return (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 100 100"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          style={{ display: 'inline-block', width: `${size}px`, height: `${size}px` }}
+        >
+          {/* Traditional Pithi / Haldi bowls & sacred leaves */}
+          <path d="M35 28 Q42 16 50 26 Q58 16 65 28" stroke={color} strokeWidth="2" strokeLinecap="round" />
+          <path d="M26 42 H74 C72 64, 62 76, 50 76 C38 76, 28 64, 26 42 Z" stroke={color} strokeWidth="2.2" fill={color} fillOpacity="0.16" />
+          <ellipse cx="50" cy="42" rx="24" ry="5" stroke={color} strokeWidth="1.8" fill={color} fillOpacity="0.1" />
+          <path d="M36 56 H64 M40 64 H60" stroke={color} strokeWidth="1.5" opacity="0.7" />
+          <path d="M36 82 H64" stroke={color} strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+      );
+
+    case 'dandiya-garba':
+      return (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 100 100"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          style={{ display: 'inline-block', width: `${size}px`, height: `${size}px` }}
+        >
+          {/* Crossed Dandiya Sticks & Festive Ghungroo accents */}
+          <line x1="22" y1="78" x2="78" y2="22" stroke={color} strokeWidth="4.5" strokeLinecap="round" />
+          <line x1="22" y1="22" x2="78" y2="78" stroke={color} strokeWidth="4.5" strokeLinecap="round" />
+          <circle cx="78" cy="22" r="4" fill={color} />
+          <circle cx="22" cy="22" r="4" fill={color} />
+          <path d="M44 16 L50 10 L56 16" stroke={color} strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="50" cy="20" r="2.2" fill={color} />
+          <path d="M32 70 Q50 86 68 70" stroke={color} strokeWidth="1.8" fill={color} fillOpacity="0.14" />
+        </svg>
+      );
+
+    case 'dhol-shehnai':
+      return (
+        <svg
+          width={Math.round(size * 1.15)}
+          height={size}
+          viewBox="0 0 115 95"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          style={{ display: 'inline-block', width: `${Math.round(size * 1.15)}px`, height: `${size}px` }}
+        >
+          {/* Traditional Mangalik Dhol & Criss-cross ropes */}
+          <ellipse cx="32" cy="48" rx="9" ry="22" stroke={color} strokeWidth="2.2" fill={color} fillOpacity="0.18" />
+          <ellipse cx="83" cy="48" rx="9" ry="22" stroke={color} strokeWidth="2.2" fill={color} fillOpacity="0.18" />
+          <path d="M32 26 Q57.5 20 83 26 M32 70 Q57.5 76 83 70" stroke={color} strokeWidth="2.2" />
+          <path d="M40 27 L52 69 L63 26 L75 69" stroke={color} strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M22 82 L44 74 M93 82 L71 74" stroke={color} strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+
+    case 'palanquin-car':
+      return (
+        <svg
+          width={Math.round(size * 1.25)}
+          height={size}
+          viewBox="0 0 125 90"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          style={{ display: 'inline-block', width: `${Math.round(size * 1.25)}px`, height: `${size}px` }}
+        >
+          {/* Classic Jaan / Barat Motorcade Silhouette (as in 20261209_234805) */}
+          <path
+            d="M18 54 L28 32 H76 L92 48 H108 C112 48, 114 52, 114 58 V66 H12 V54 Z"
+            stroke={color}
+            strokeWidth="2.4"
+            fill={color}
+            fillOpacity="0.14"
+            strokeLinejoin="round"
+          />
+          <path d="M35 36 L30 48 H52 V36 Z M58 36 V48 H84 L74 36 Z" stroke={color} strokeWidth="1.5" fill={color} fillOpacity="0.08" />
+          {/* Floral hood garland */}
+          <path d="M88 48 Q98 56 110 48" stroke={color} strokeWidth="2" strokeDasharray="2 2" />
+          <circle cx="34" cy="68" r="10" stroke={color} strokeWidth="2.5" fill="#fffdf9" />
+          <circle cx="34" cy="68" r="4" fill={color} />
+          <circle cx="92" cy="68" r="10" stroke={color} strokeWidth="2.5" fill="#fffdf9" />
+          <circle cx="92" cy="68" r="4" fill={color} />
+        </svg>
+      );
+
+    case 'hast-melap':
+      return (
+        <svg
+          width={Math.round(size * 1.15)}
+          height={size}
+          viewBox="0 0 115 95"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          style={{ display: 'inline-block', width: `${Math.round(size * 1.15)}px`, height: `${size}px` }}
+        >
+          {/* Sacred Hast Melap Clasped Hands + Varmala Halo */}
+          <circle cx="57" cy="45" r="32" stroke={color} strokeWidth="1.4" strokeDasharray="3 3" opacity="0.7" />
+          <path
+            d="M20 52 C34 46, 46 38, 56 44 C64 49, 72 52, 95 44"
+            stroke={color}
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
+          <path
+            d="M22 62 C38 62, 48 68, 58 64 C68 60, 78 62, 94 56"
+            stroke={color}
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          <path d="M46 44 Q57 26 68 44" stroke={color} strokeWidth="2" fill={color} fillOpacity="0.16" />
+          <circle cx="57" cy="24" r="3.5" fill={color} />
+        </svg>
+      );
+
+    case 'feast-thali':
+      return (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 100 100"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          style={{ display: 'inline-block', width: `${size}px`, height: `${size}px` }}
+        >
+          {/* Gujarati Traditional Bhojan Thali & Katoris */}
+          <circle cx="50" cy="52" r="34" stroke={color} strokeWidth="2.4" fill={color} fillOpacity="0.1" />
+          <circle cx="50" cy="52" r="28" stroke={color} strokeWidth="1" opacity="0.65" />
+          <circle cx="38" cy="42" r="7" stroke={color} strokeWidth="1.6" fill={color} fillOpacity="0.16" />
+          <circle cx="54" cy="36" r="7" stroke={color} strokeWidth="1.6" fill={color} fillOpacity="0.16" />
+          <circle cx="65" cy="48" r="7" stroke={color} strokeWidth="1.6" fill={color} fillOpacity="0.16" />
+          <path d="M36 64 Q50 72 64 64" stroke={color} strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+
     case 'lotus-crest':
     default:
       return (
@@ -551,9 +688,9 @@ export function getPageBackgroundClasses(
     case 'ivory':
       return {
         bgStyle: {
-          background: 'linear-gradient(180deg, #fffdf9 0%, #fdf6e7 100%)',
+          background: 'linear-gradient(180deg, #FBF8F0 0%, #F4EDE0 100%)',
         },
-        accentHex: customAccentColor || '#B88B23',
+        accentHex: customAccentColor || '#92691B',
         isDark: false,
       };
     case 'gold-wash':
@@ -582,6 +719,143 @@ export const PageBorderOverlay: React.FC<{
   borderStyle: BorderStyle;
   accentHex: string;
 }> = ({ borderStyle, accentHex }) => {
+  if (borderStyle === 'envelope-gold-window') {
+    // Mirrors the physical 9"x12" envelope cover (20261209_233130.heic) with its centered scalloped gold floral window
+    return (
+      <svg
+        viewBox="0 0 600 800"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 h-full w-full"
+      >
+        <defs>
+          <linearGradient id="foilGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#9A6F18" />
+            <stop offset="45%" stopColor="#E5C467" />
+            <stop offset="75%" stopColor="#B88B23" />
+            <stop offset="100%" stopColor="#855E12" />
+          </linearGradient>
+        </defs>
+
+        {/* Subtle outer embossing frame */}
+        <rect
+          x="18"
+          y="18"
+          width="564"
+          height="764"
+          rx="10"
+          fill="none"
+          stroke={accentHex}
+          strokeWidth="1"
+          opacity="0.32"
+        />
+
+        {/* Centered Gold-Foil Scalloped Square Window (exact proportions of 20261209_233130) */}
+        <g transform="translate(300, 385)">
+          {/* Outer scalloped floral petals on 4 sides (Top, Right, Bottom, Left) */}
+          {[0, 90, 180, 270].map((rot) => (
+            <g key={rot} transform={`rotate(${rot})`}>
+              {/* Top floral crown above square edge */}
+              <path
+                d="M-76 -112 C-74 -152, -30 -164, -4 -128 C-16 -146, 0 -172, 0 -172 C0 -172, 16 -146, 4 -128 C30 -164, 74 -152, 76 -112"
+                fill="rgba(250, 246, 236, 0.85)"
+                stroke="url(#foilGoldGrad)"
+                strokeWidth="2.4"
+              />
+              <path
+                d="M-64 -116 C-60 -142, -28 -150, -8 -124 M64 -116 C60 -142, 28 -150, 8 -124"
+                fill="none"
+                stroke="url(#foilGoldGrad)"
+                strokeWidth="1.2"
+              />
+              {/* Tiny lotus spire tip */}
+              <circle cx="0" cy="-174" r="3" fill="#B88B23" />
+            </g>
+          ))}
+
+          {/* Corner sunburst fan rays at 45°, 135°, 225°, 315° */}
+          {[45, 135, 225, 315].map((rot) => (
+            <g key={rot} transform={`rotate(${rot})`}>
+              <path
+                d="M-18 -144 L0 -172 L18 -144"
+                fill="none"
+                stroke="url(#foilGoldGrad)"
+                strokeWidth="1.8"
+              />
+              <path
+                d="M-10 -148 L0 -166 L10 -148 M0 -146 V-170"
+                fill="none"
+                stroke="url(#foilGoldGrad)"
+                strokeWidth="1.1"
+              />
+            </g>
+          ))}
+
+          {/* Double Gold Square Window Border */}
+          <rect
+            x="-112"
+            y="-112"
+            width="224"
+            height="224"
+            fill="#FFFDF8"
+            stroke="url(#foilGoldGrad)"
+            strokeWidth="3.2"
+          />
+          <rect
+            x="-103"
+            y="-103"
+            width="206"
+            height="206"
+            fill="none"
+            stroke="url(#foilGoldGrad)"
+            strokeWidth="1.4"
+          />
+        </g>
+      </svg>
+    );
+  }
+
+  if (borderStyle === 'editorial-classic') {
+    // Classic Gujarati Ivory Editorial Frame (20261209_234805)
+    return (
+      <svg
+        viewBox="0 0 567 800"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 h-full w-full"
+      >
+        <rect
+          x="16"
+          y="16"
+          width="535"
+          height="768"
+          rx="4"
+          fill="none"
+          stroke={accentHex}
+          strokeWidth="1.8"
+        />
+        <rect
+          x="22"
+          y="22"
+          width="523"
+          height="756"
+          rx="2"
+          fill="none"
+          stroke={accentHex}
+          strokeWidth="0.9"
+          opacity="0.7"
+        />
+        {/* Clean corner brackets */}
+        {[
+          'M22 44 L22 22 L44 22',
+          'M523 22 L545 22 L545 44',
+          'M22 756 L22 778 L44 778',
+          'M523 778 L545 778 L545 756',
+        ].map((d, idx) => (
+          <path key={idx} d={d} fill="none" stroke={accentHex} strokeWidth="2.8" />
+        ))}
+      </svg>
+    );
+  }
+
   if (borderStyle === 'minimal') {
     return (
       <div
