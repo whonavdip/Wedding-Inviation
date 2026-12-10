@@ -259,6 +259,24 @@ export const BlockEditorPanel: React.FC<Props> = ({
           </label>
         </div>
 
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span className="text-ivory-200/70">Rotate:</span>
+          {([0, -90, 90, 180] as const).map((deg) => (
+            <button
+              key={deg}
+              type="button"
+              onClick={() => updateStyle({ rotation: deg })}
+              className={`rounded border px-2 py-0.5 text-[10px] ${
+                (block.style.rotation || 0) === deg
+                  ? 'border-gold-400 bg-gold-500 font-bold text-maroon-950'
+                  : 'border-gold-500/25 bg-maroon-950/60 text-ivory-200'
+              }`}
+            >
+              {deg}°
+            </button>
+          ))}
+        </div>
+
         <div>
           <span className="mb-1 block text-[10px] text-ivory-200/60">Quick Zone Placement:</span>
           <div className="flex flex-wrap gap-1">

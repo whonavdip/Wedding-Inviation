@@ -123,7 +123,9 @@ export const KankotriPageRenderer: React.FC<Props> = ({
     const onMove = (ev: PointerEvent) => {
       const dxPct = ((ev.clientX - startX) / rect.width) * 100;
       const dyPct = ((ev.clientY - startY) / rect.height) * 100;
-      let nextX = Math.max(2, Math.min(98 - block.width, origX + dxPct));
+      const isQuarterTurn = Math.abs(block.style.rotation || 0) % 180 === 90;
+      const maxLeft = isQuarterTurn ? 96 : Math.max(2, 98 - block.width);
+      let nextX = Math.max(2, Math.min(maxLeft, origX + dxPct));
       let nextY = Math.max(2, Math.min(94, origY + dyPct));
 
       if (showGuides) {
@@ -757,6 +759,26 @@ export const KankotriPageRenderer: React.FC<Props> = ({
         {/* Ornate Page Frame */}
         <PageBorderOverlay borderStyle={page.borderStyle} accentHex={accentHex} />
 
+        {/* Non-print placement label inside the 9x12 Ganesha Cutout Hole */}
+        {page.borderStyle === 'envelope-gold-window' && interactive && showGuides && (
+          <div
+            style={{
+              left: '27%',
+              top: '30%',
+              width: '30%',
+              height: '24%',
+            }}
+            className="no-print pointer-events-none absolute z-10 flex flex-col items-center justify-center rounded border border-dashed border-maroon-700/35 px-2 text-center"
+          >
+            <span className="font-gujaratiSerif text-[11px] font-bold text-maroon-800/75">
+              શ્રી ગણેશજી મૂર્તિ કટ-આઉટ
+            </span>
+            <span className="mt-0.5 text-[9px] font-medium text-maroon-800/60">
+              Physical Cutout Hole (Leave Clear)
+            </span>
+          </div>
+        )}
+
         {/* Alignment Guides during drag */}
         {interactive && showGuides && snapGuideX !== null && (
           <div
@@ -799,6 +821,10 @@ export const KankotriPageRenderer: React.FC<Props> = ({
                   borderRadius: `${block.style.borderRadius}px`,
                   padding: `${block.style.padding}px`,
                   opacity: block.style.opacity,
+                  transform: block.style.rotation
+                    ? `rotate(${block.style.rotation}deg)`
+                    : undefined,
+                  transformOrigin: 'center center',
                   cursor: interactive ? 'grab' : 'default',
                   outline: isSelected
                     ? '2px dashed #f59e0b'

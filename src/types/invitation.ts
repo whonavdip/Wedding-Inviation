@@ -70,6 +70,7 @@ export interface BlockStyle {
   borderRadius: number;
   padding: number;
   opacity: number;
+  rotation?: number; // degrees, e.g. -90 for vertical closing flap text
 }
 
 export interface KankotriBlock {

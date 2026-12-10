@@ -20,8 +20,8 @@ import type {
   WeddingEvent,
 } from '../types/invitation';
 
-const STORAGE_KEY = 'gujarati_kankotri_invitation_v2';
-const REMOTE_HASH_KEY = 'gujarati_kankotri_remote_hash_v2';
+const STORAGE_KEY = 'gujarati_kankotri_invitation_v3';
+const REMOTE_HASH_KEY = 'gujarati_kankotri_remote_hash_v3';
 const CHANNEL_NAME = 'gujarati_kankotri_sync_channel';
 
 function normalizeSections(
@@ -470,17 +470,18 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         ...page,
         blocks: page.blocks.map((b) => {
           if (b.type === 'couple') {
+            if (b.id === 'blk-env-couple') {
+              return {
+                ...b,
+                groomLine: `${couple.groomPrefixGu} ${couple.groomNameGu}   સંગે   ${couple.bridePrefixGu} ${couple.brideNameGu}`,
+              };
+            }
             return {
               ...b,
               groomLine: `${couple.groomPrefixGu} ${couple.groomNameGu}`,
               brideLine: `${couple.bridePrefixGu} ${couple.brideNameGu}`,
               groomParentsLine: b.groomParentsLine ? couple.groomParentsGu : '',
-              brideParentsLine:
-                b.id === 'blk-env-window-couple'
-                  ? b.brideParentsLine
-                  : b.brideParentsLine
-                    ? couple.brideParentsGu
-                    : '',
+              brideParentsLine: b.brideParentsLine ? couple.brideParentsGu : '',
             };
           }
           if (b.type === 'venue' && receptionEvt) {
