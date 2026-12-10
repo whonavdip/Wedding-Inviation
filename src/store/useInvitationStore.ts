@@ -20,9 +20,21 @@ import type {
   WeddingEvent,
 } from '../types/invitation';
 
-const STORAGE_KEY = 'gujarati_kankotri_invitation_v7';
-const REMOTE_HASH_KEY = 'gujarati_kankotri_remote_hash_v7';
 const CHANNEL_NAME = 'gujarati_kankotri_sync_channel';
+
+function clearLegacyBrowserCache() {
+  if (typeof window === 'undefined') return;
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('gujarati_kankotri_')) {
+        localStorage.removeItem(k);
+      }
+    }
+  } catch {
+    // Ignore storage errors cleanly
+  }
+}
 
 function normalizeSections(
   raw?: Partial<ReceptionSectionsConfig> | null,
@@ -36,14 +48,6 @@ function normalizeSections(
     showVenue: Boolean(raw.showVenue),
     showRsvp: Boolean(raw.showRsvp),
   };
-}
-
-function hashText(str: string): string {
-  let h = 5381;
-  for (let i = 0; i < str.length; i++) {
-    h = (h * 33) ^ str.charCodeAt(i);
-  }
-  return (h >>> 0).toString(36);
 }
 
 async function fetchLiveReceptionJsonText(): Promise<string | null> {
@@ -126,29 +130,8 @@ interface InvitationContextValue {
 const InvitationContext = createContext<InvitationContextValue | null>(null);
 
 function loadInitialData(): InvitationData {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_INVITATION_DATA;
-    const parsed = JSON.parse(raw) as InvitationData;
-    if (!parsed || !Array.isArray(parsed.pages) || !parsed.couple) {
-      return DEFAULT_INVITATION_DATA;
-    }
-    return {
-      ...DEFAULT_INVITATION_DATA,
-      ...parsed,
-      couple: { ...DEFAULT_INVITATION_DATA.couple, ...parsed.couple },
-      reception: { ...DEFAULT_INVITATION_DATA.reception, ...parsed.reception },
-      preweddingPhotos: Array.isArray(parsed.preweddingPhotos)
-        ? parsed.preweddingPhotos
-        : DEFAULT_INVITATION_DATA.preweddingPhotos,
-      eveningHighlights: Array.isArray(parsed.eveningHighlights)
-        ? parsed.eveningHighlights
-        : DEFAULT_INVITATION_DATA.eveningHighlights,
-      sections: normalizeSections(parsed.sections),
-    };
-  } catch {
-    return DEFAULT_INVITATION_DATA;
-  }
+  // Always load live directly from defaultInvitation.ts without reading stale localStorage cache
+  return DEFAULT_INVITATION_DATA;
 }
 
 export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -156,14 +139,13 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const persistAndBroadcast = useCallback((next: InvitationData) => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       if (typeof BroadcastChannel !== 'undefined') {
         const ch = new BroadcastChannel(CHANNEL_NAME);
         ch.postMessage(next);
         ch.close();
       }
     } catch {
-      // Ignore storage quota errors safely
+      // Ignore broadcast channel errors cleanly
     }
   }, []);
 
@@ -182,33 +164,17 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     [persistAndBroadcast],
   );
 
-  // Fetch live reception-data.json via GitHub REST API (or local dev JSON) on startup
+  // Fetch live reception-data.json via GitHub REST API (or local dev JSON) on startup — no cache
   useEffect(() => {
+    clearLegacyBrowserCache();
     let active = true;
     fetchLiveReceptionJsonText()
       .then((rawText) => {
         if (!active || !rawText) return;
-        const remoteHash = hashText(rawText);
-        let prevHash = '';
-        try {
-          prevHash = localStorage.getItem(REMOTE_HASH_KEY) || '';
-        } catch {
-          // ignore
-        }
 
         const sanitized = rawText.replace(/^\s*\/\/.*$/gm, '');
         const remote = JSON.parse(sanitized) as ReceptionJsonBundle | null;
         if (!remote || !remote.couple || !remote.reception) return;
-
-        if (prevHash && prevHash === remoteHash) {
-          return;
-        }
-
-        try {
-          localStorage.setItem(REMOTE_HASH_KEY, remoteHash);
-        } catch {
-          // ignore
-        }
 
         setData((prev) => {
           const next: InvitationData = {
@@ -237,19 +203,8 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     };
   }, [persistAndBroadcast]);
 
-  // Sync updates from other browser tabs (/kankotri-studio <-> /reception)
+  // Live session sync across open browser tabs (/kankotri-studio <-> /reception) without localStorage
   useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === STORAGE_KEY && e.newValue) {
-        try {
-          setData(JSON.parse(e.newValue) as InvitationData);
-        } catch {
-          // ignore
-        }
-      }
-    };
-    window.addEventListener('storage', onStorage);
-
     let channel: BroadcastChannel | null = null;
     if (typeof BroadcastChannel !== 'undefined') {
       channel = new BroadcastChannel(CHANNEL_NAME);
@@ -259,7 +214,6 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
 
     return () => {
-      window.removeEventListener('storage', onStorage);
       channel?.close();
     };
   }, []);
@@ -622,11 +576,6 @@ export const InvitationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const remote = JSON.parse(sanitized) as ReceptionJsonBundle;
       if (!remote.couple || !remote.reception) {
         return { ok: false, error: 'Invalid reception-data.json structure from GitHub.' };
-      }
-      try {
-        localStorage.setItem(REMOTE_HASH_KEY, hashText(rawText));
-      } catch {
-        // ignore
       }
       applyReceptionBundle(remote);
       return { ok: true };
