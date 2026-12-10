@@ -57,7 +57,18 @@ export type BlockType =
   | 'badge'
   | 'image';
 
-export type GujaratiFont = 'Noto Serif Gujarati' | 'Noto Sans Gujarati' | 'Anek Gujarati';
+export type GujaratiFont =
+  | 'Shrikhand'
+  | 'Mogra'
+  | 'Farsan'
+  | 'Kumar One'
+  | 'Kumar One Outline'
+  | 'Rasa'
+  | 'Baloo Bhai 2'
+  | 'Hind Vadodara'
+  | 'Noto Serif Gujarati'
+  | 'Noto Sans Gujarati'
+  | 'Anek Gujarati';
 
 export interface BlockStyle {
   fontFamily: GujaratiFont;

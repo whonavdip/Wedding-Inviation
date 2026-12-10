@@ -298,10 +298,41 @@ export const KankotriPageRenderer: React.FC<Props> = ({
         );
       }
 
-      case 'couple':
+      case 'couple': {
+        const renderSingleBanner = () => {
+          const line = block.groomLine || '';
+          if (!block.brideLine && line.includes('સંગે')) {
+            const parts = line.split('સંગે');
+            return (
+              <div
+                style={{
+                  fontSize: `${s.fontSize}px`,
+                  fontWeight: s.fontWeight,
+                  letterSpacing: '0.01em',
+                }}
+              >
+                <span>{parts[0]?.trim()}</span>
+                <span
+                  style={{
+                    fontSize: `${Math.max(12, Math.round(s.fontSize * 0.66))}px`,
+                    color: isDark ? '#E8B948' : '#92691B',
+                    fontFamily: '"Noto Serif Gujarati", "Rasa", serif',
+                    fontWeight: 700,
+                    margin: '0 10px',
+                  }}
+                >
+                  સંગે
+                </span>
+                <span>{parts.slice(1).join('સંગે').trim()}</span>
+              </div>
+            );
+          }
+          return <div style={{ fontSize: `${s.fontSize}px`, fontWeight: s.fontWeight }}>{line}</div>;
+        };
+
         return (
           <div style={commonTextStyle}>
-            <div style={{ fontSize: `${s.fontSize}px`, fontWeight: 700 }}>{block.groomLine}</div>
+            {renderSingleBanner()}
             {block.groomParentsLine && (
               <div
                 style={{
@@ -326,7 +357,9 @@ export const KankotriPageRenderer: React.FC<Props> = ({
                 — {block.connectorLine} —
               </div>
             )}
-            <div style={{ fontSize: `${s.fontSize}px`, fontWeight: 700 }}>{block.brideLine}</div>
+            {block.brideLine && (
+              <div style={{ fontSize: `${s.fontSize}px`, fontWeight: s.fontWeight }}>{block.brideLine}</div>
+            )}
             {block.brideParentsLine && (
               <div
                 style={{
@@ -341,6 +374,7 @@ export const KankotriPageRenderer: React.FC<Props> = ({
             )}
           </div>
         );
+      }
 
       case 'text':
         return (
@@ -723,7 +757,11 @@ export const KankotriPageRenderer: React.FC<Props> = ({
             <img
               src={block.imageDataUrl}
               alt={block.label}
-              className="max-h-44 w-auto rounded-lg object-contain"
+              style={{
+                height: block.motifSize ? `${block.motifSize}px` : '152px',
+                width: 'auto',
+              }}
+              className="max-w-full object-contain"
             />
           </div>
         ) : (

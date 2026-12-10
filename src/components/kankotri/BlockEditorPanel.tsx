@@ -52,6 +52,80 @@ const COLOR_PRESETS = [
   { label: 'Pure White', value: '#FFFFFF' },
 ];
 
+const GUJARATI_CALLIGRAPHY_STYLES: Array<{
+  fontFamily: GujaratiFont;
+  label: string;
+  tag: string;
+  recommendedWeight: KankotriBlock['style']['fontWeight'];
+}> = [
+  {
+    fontFamily: 'Shrikhand',
+    label: 'Shrikhand — Royal Cursive Brush',
+    tag: 'શાહી બ્રશ કેલીગ્રાફી',
+    recommendedWeight: '400',
+  },
+  {
+    fontFamily: 'Mogra',
+    label: 'Mogra — Bold Marker Calligraphy',
+    tag: 'પરંપરાગત માર્કર',
+    recommendedWeight: '400',
+  },
+  {
+    fontFamily: 'Farsan',
+    label: 'Farsan — Artistic Pen Script',
+    tag: 'કલાત્મક હસ્તલેખન',
+    recommendedWeight: '400',
+  },
+  {
+    fontFamily: 'Kumar One',
+    label: 'Kumar One — Royal Faceted Gem',
+    tag: 'હીરા જડિત શાહી',
+    recommendedWeight: '400',
+  },
+  {
+    fontFamily: 'Kumar One Outline',
+    label: 'Kumar One Outline — Gold Etched',
+    tag: 'સોનેરી આઉટલાઈન',
+    recommendedWeight: '400',
+  },
+  {
+    fontFamily: 'Rasa',
+    label: 'Rasa — Warm Classical Ink',
+    tag: 'સાહિત્યિક શૈલી',
+    recommendedWeight: '700',
+  },
+  {
+    fontFamily: 'Baloo Bhai 2',
+    label: 'Baloo Bhai 2 — Festive Rounded',
+    tag: 'આધુનિક ગોળ શૈલી',
+    recommendedWeight: '700',
+  },
+  {
+    fontFamily: 'Hind Vadodara',
+    label: 'Hind Vadodara — Royal Architectural',
+    tag: 'વડોદરા શૈલી',
+    recommendedWeight: '700',
+  },
+  {
+    fontFamily: 'Noto Serif Gujarati',
+    label: 'Noto Serif Gujarati — Traditional Kankotri',
+    tag: 'ક્લાસિક કંકોત્રી',
+    recommendedWeight: '700',
+  },
+  {
+    fontFamily: 'Anek Gujarati',
+    label: 'Anek Gujarati — Stylish Display',
+    tag: 'સ્ટાઇલિશ મોડર્ન',
+    recommendedWeight: '700',
+  },
+  {
+    fontFamily: 'Noto Sans Gujarati',
+    label: 'Noto Sans Gujarati — Clean Modern',
+    tag: 'ક્લીન મોડર્ન',
+    recommendedWeight: '600',
+  },
+];
+
 export const BlockEditorPanel: React.FC<Props> = ({
   page,
   block,
@@ -759,11 +833,34 @@ export const BlockEditorPanel: React.FC<Props> = ({
         )}
 
         {block.type === 'image' && (
-          <div className="space-y-2 text-xs">
+          <div className="space-y-2.5 text-xs">
             <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-gold-400/50 bg-maroon-950/60 px-3 py-3 text-gold-200 hover:bg-gold-500/10">
               <Upload className="h-4 w-4" />
-              <span>Upload Photo / QR / Crest</span>
+              <span>Upload Custom Photo / QR / Crest</span>
               <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+            </label>
+            <button
+              type="button"
+              onClick={() =>
+                onUpdateBlock({
+                  imageDataUrl: '/shubh-vivah-emblem.png',
+                  motifSize: block.motifSize || 152,
+                })
+              }
+              className="w-full rounded-lg border border-gold-500/35 bg-maroon-950/70 px-3 py-1.5 text-[11px] font-medium text-gold-200 hover:border-gold-400 hover:bg-gold-500/15"
+            >
+              Use Shubh Vivah Ganesha Emblem (Main Card)
+            </button>
+            <label className="block space-y-1">
+              <span className="text-ivory-200/75">Image Height ({block.motifSize || 152}px)</span>
+              <input
+                type="range"
+                min={48}
+                max={260}
+                value={block.motifSize || 152}
+                onChange={(e) => onUpdateBlock({ motifSize: Number(e.target.value) })}
+                className="w-full accent-gold-400"
+              />
             </label>
             {block.imageDataUrl && (
               <button
@@ -780,18 +877,79 @@ export const BlockEditorPanel: React.FC<Props> = ({
 
       {/* Typography & Box Style */}
       <div className="space-y-3 rounded-xl border border-gold-500/20 bg-maroon-900/40 p-3 text-xs">
-        <div className="font-semibold text-gold-300">Typography & Card Box</div>
+        <div className="font-semibold text-gold-300">
+          {block.type === 'couple'
+            ? 'Var-Kanya Calligraphy Styles (કેલીગ્રાફી)'
+            : 'Typography & Calligraphy'}
+        </div>
+
+        {/* Visual Live Calligraphy Picker */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] text-ivory-200/75">
+            <span>Tap a Calligraphy Style to Preview Live:</span>
+          </div>
+          <div className="grid max-h-60 grid-cols-1 gap-1.5 overflow-y-auto pr-1">
+            {GUJARATI_CALLIGRAPHY_STYLES.map((cs) => {
+              const isActive = block.style.fontFamily === cs.fontFamily;
+              const previewText =
+                block.type === 'couple'
+                  ? block.groomLine || 'ચિ. નવદીપ સંગે ચિ. મિતલ'
+                  : block.text?.split('\n')[0]?.slice(0, 32) || 'ચિ. નવદીપ સંગે ચિ. મિતલ';
+              return (
+                <button
+                  key={cs.fontFamily}
+                  type="button"
+                  onClick={() =>
+                    updateStyle({
+                      fontFamily: cs.fontFamily,
+                      fontWeight: cs.recommendedWeight,
+                    })
+                  }
+                  className={`flex flex-col rounded-lg border px-2.5 py-2 text-left transition ${
+                    isActive
+                      ? 'border-gold-400 bg-gold-500/20 ring-1 ring-gold-400/60'
+                      : 'border-gold-500/20 bg-maroon-950/60 hover:border-gold-400/50 hover:bg-maroon-900/70'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 text-[10px]">
+                    <span className={isActive ? 'font-bold text-gold-200' : 'font-semibold text-gold-300/90'}>
+                      {cs.fontFamily}
+                    </span>
+                    <span className="text-ivory-200/60">{cs.tag}</span>
+                  </div>
+                  <div
+                    style={{
+                      fontFamily: `"${cs.fontFamily}", "Noto Serif Gujarati", sans-serif`,
+                      fontWeight: cs.recommendedWeight,
+                    }}
+                    className="mt-1 truncate text-base leading-snug text-ivory-100"
+                  >
+                    {previewText}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         <label className="block space-y-1">
-          <span className="text-ivory-200/75">Gujarati Font</span>
+          <span className="text-ivory-200/75">Gujarati Font (All Styles)</span>
           <select
             value={block.style.fontFamily}
-            onChange={(e) => updateStyle({ fontFamily: e.target.value as GujaratiFont })}
+            onChange={(e) => {
+              const picked = GUJARATI_CALLIGRAPHY_STYLES.find((c) => c.fontFamily === e.target.value);
+              updateStyle({
+                fontFamily: e.target.value as GujaratiFont,
+                ...(picked ? { fontWeight: picked.recommendedWeight } : {}),
+              });
+            }}
             className="w-full rounded-lg border border-gold-500/30 bg-maroon-950 px-2.5 py-1.5 text-ivory-100"
           >
-            <option value="Noto Serif Gujarati">Noto Serif Gujarati (Traditional Classic)</option>
-            <option value="Noto Sans Gujarati">Noto Sans Gujarati (Clean Modern)</option>
-            <option value="Anek Gujarati">Anek Gujarati (Stylish Display)</option>
+            {GUJARATI_CALLIGRAPHY_STYLES.map((cs) => (
+              <option key={cs.fontFamily} value={cs.fontFamily}>
+                {cs.label}
+              </option>
+            ))}
           </select>
         </label>
 
